@@ -1,0 +1,576 @@
+"""Normalize the supported wire formats before session matching or rendering."""
+
+from __future__ import annotations
+
+import base64
+import json
+import math
+import re
+from dataclasses import dataclass, field
+from hashlib import sha256
+from typing import Any, Literal
+
+from muse_connect.i18n import t
+
+Protocol = Literal["openai", "anthropic", "responses"]
+MuseAction = Literal["retry", "new_session", "manual"]
+Role = Literal["system", "developer", "user", "assistant", "tool"]
+_TOOL_NAME = re.compile(r"[A-Za-z0-9_-]{1,128}")
+_IMAGE_MIME = re.compile(r"image/[a-z0-9][a-z0-9.+-]{0,63}")
+
+
+class CompatError(Exception):
+    def __init__(
+        self,
+        message: str,
+        status: int = 400,
+        code: str | None = None,
+        *,
+        action: MuseAction | None = None,
+        param: str | None = None,
+        retry_after: int | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.status = status
+        self.error_type = {
+            400: "invalid_request_error",
+            401: "authentication_error",
+            403: "permission_error",
+            404: "not_found_error",
+            409: "invalid_request_error",
+            413: "request_too_large",
+            429: "rate_limit_error",
+        }.get(status, "api_error")
+        self.code = code or self.error_type
+        self.action: MuseAction = action or ("retry" if status in {429, 502, 503, 504} else "manual")
+        self.param = param
+        self.headers = {"Retry-After": str(retry_after)} if retry_after is not None else {}
+
+    def payload(self, protocol: Protocol) -> dict[str, Any]:
+        error = {"type": self.error_type, "message": str(self), "muse_action": self.action}
+        if self.param is not None:
+            error["param"] = self.param
+        if protocol == "anthropic":
+            return {"type": "error", "error": error}
+        if self.status in {404, 413}:
+            error["type"] = "invalid_request_error"
+        return {"error": {**error, "code": self.code}}
+
+
+def _invalid_constant(_value: str) -> Any:
+    raise ValueError
+
+
+def _finite_float(value: str) -> float:
+    parsed = float(value)
+    if not math.isfinite(parsed):
+        raise ValueError
+    return parsed
+
+
+def load_json(value: str | bytes | bytearray) -> Any:
+    return json.loads(value, parse_constant=_invalid_constant, parse_float=_finite_float)
+
+
+def json_text(value: Any) -> str:
+    return json.dumps(
+        value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False
+    )
+
+
+def digest(value: Any) -> str:
+    return sha256(json_text(value).encode("utf-8")).hexdigest()
+
+
+def estimate_tokens(value: int | str) -> int:
+    if isinstance(value, str):
+        ascii_count = sum(1 for char in value if ord(char) < 128)
+        other = len(value) - ascii_count
+        return max(1, math.ceil(ascii_count / 4 + other / 1.5))
+    return max(1, (value + 3) // 4)
+
+
+@dataclass(frozen=True, slots=True)
+class ResponseFormat:
+    kind: Literal["text", "json_object", "json_schema"] = "text"
+    name: str = ""
+    schema: dict[str, Any] | bool | None = None
+    strict: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class CompatImage:
+    mime_type: str | None  # None means a remote URL, kept only for history matching.
+    source: str
+
+
+@dataclass(frozen=True, slots=True)
+class CompatCall:
+    id: str
+    name: str
+    arguments: str  # Canonical JSON when the client supplied a JSON object.
+
+
+@dataclass(frozen=True, slots=True)
+class CompatToolResult:
+    call_id: str
+    output: str
+    name: str = ""
+    is_error: bool = False
+
+
+Part = str | CompatImage | CompatCall | CompatToolResult
+
+
+@dataclass(frozen=True, slots=True)
+class CompatMessage:
+    role: Role
+    parts: tuple[Part, ...]
+
+    def canonical(self) -> tuple[Role, list[Any]]:
+        parts: list[Any] = []
+        for part in self.parts:
+            if isinstance(part, str):
+                if part:
+                    parts.append(part)
+            elif isinstance(part, CompatImage):
+                parts.append(("image", part.mime_type, digest(part.source)))
+            elif isinstance(part, CompatCall):
+                parts.append(("call", part.id, part.name, part.arguments))
+            else:
+                parts.append(("result", part.call_id, part.output, part.name, part.is_error))
+        return self.role, parts
+
+
+def messages_hash(messages: tuple[CompatMessage, ...]) -> str:
+    return digest([message.canonical() for message in messages])
+
+
+@dataclass(frozen=True, slots=True)
+class CompatTool:
+    name: str
+    description: str
+    schema: dict[str, Any] | bool
+    param: str
+
+
+@dataclass(frozen=True, slots=True)
+class ToolChoice:
+    mode: Literal["auto", "none", "required"] = "auto"
+    name: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class PromptFiles:
+    system: str = ""
+    user: str = ""
+    context: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class CompatRequest:
+    protocol: Protocol
+    model: str
+    messages: tuple[CompatMessage, ...]
+    system: str
+    tools: tuple[CompatTool, ...]
+    tool_choice: ToolChoice
+    client_hint: str
+    stream: bool
+    include_usage: bool
+    parallel_tool_calls: bool = True
+    context: tuple[str, ...] = ()
+    response_format: ResponseFormat = field(default_factory=ResponseFormat)
+
+    @property
+    def leading_system_count(self) -> int:
+        return next(
+            (i for i, msg in enumerate(self.messages) if msg.role not in {"system", "developer"}),
+            len(self.messages),
+        )
+
+    @property
+    def system_hash(self) -> str:
+        return digest((self.system, messages_hash(self.messages[: self.leading_system_count])))
+
+
+@dataclass(frozen=True, slots=True)
+class CompatResult:
+    parts: tuple[str | CompatCall, ...]
+    input_tokens: int
+    output_tokens: int
+
+    @property
+    def text(self) -> str:
+        return "".join(part for part in self.parts if isinstance(part, str))
+
+    @property
+    def calls(self) -> list[CompatCall]:
+        return [part for part in self.parts if isinstance(part, CompatCall)]
+
+
+def _object(value: Any, field: str) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise CompatError(t('m0295', arg0=field))
+    return value
+
+
+def _array(value: Any, field: str) -> list[Any]:
+    if not isinstance(value, list):
+        raise CompatError(t('m0299', arg0=field))
+    return value
+
+
+def _text(value: Any, field: str, *, optional: bool = False) -> str:
+    if value is None and optional:
+        return ""
+    if not isinstance(value, str):
+        raise CompatError(t('m0297', arg0=field))
+    return value
+
+
+def _flag(value: Any, field: str) -> bool:
+    if not isinstance(value, bool):
+        raise CompatError(t('m0298', arg0=field))
+    return value
+
+
+def _named_tool(value: Any) -> str:
+    if not isinstance(value, str) or not _TOOL_NAME.fullmatch(value):
+        raise CompatError(t('m0495'))
+    return value
+
+
+def _arguments(value: Any) -> str:
+    if isinstance(value, str):
+        try:
+            decoded = json.loads(value)
+            return json_text(decoded) if isinstance(decoded, dict) else value
+        except (ValueError, RecursionError):
+            return value
+    return json_text(_object(value, t('m0493')))
+
+
+def _inline_image(mime: str, data: str) -> CompatImage:
+    mime = mime.lower()
+    try:
+        if _IMAGE_MIME.fullmatch(mime) and data and base64.b64decode(data, validate=True):
+            return CompatImage(mime, data)
+    except ValueError:
+        pass
+    raise CompatError(t('m0450'))
+
+
+def _url_image(url: str) -> CompatImage:
+    if not url.lower().startswith("data:"):
+        return CompatImage(None, url)
+    meta, comma, data = url[5:].partition(",")
+    mime, semi, encoding = meta.partition(";")
+    if not (comma and semi and encoding.lower() == "base64"):
+        raise CompatError(t('m0446'))
+    return _inline_image(mime, data)
+
+
+def _image(block: dict[str, Any], kind: str) -> CompatImage:
+    if kind == "image":
+        source = _object(block.get("source"), t('m0448'))
+        if source.get("type") == "base64":
+            return _inline_image(
+                _text(source.get("media_type"), t('m0449')), _text(source.get("data"), t('m0447'))
+            )
+        if source.get("type") == "url":
+            return _url_image(_text(source.get("url"), t('m0445')))
+        raise CompatError(t('m1026'))
+    url = block.get("image_url")
+    if isinstance(url, dict):
+        url = url.get("url")
+    return _url_image(_text(url, t('m0445')))
+
+
+def _result_parts(
+    value: Any, call_id: str, name: str = "", *, is_error: bool = False
+) -> list[Part]:
+    parts = _content(value)
+    if any(not isinstance(part, (str, CompatImage)) for part in parts):
+        raise CompatError(t('m0500'))
+    output = "\n".join(part for part in parts if isinstance(part, str))
+    return [
+        CompatToolResult(call_id, output, name, is_error),
+        *(part for part in parts if isinstance(part, CompatImage)),
+    ]
+
+
+def _content(value: Any, *, optional: bool = False, tool_blocks: bool = False) -> list[Part]:
+    if isinstance(value, str):
+        return [value] if value else []
+    if value is None and optional:
+        return []
+    parts: list[Part] = []
+    for item in _array(value, t('m0788')):
+        block = _object(item, t('m0789'))
+        kind = block.get("type")
+        if kind in ("text", "input_text", "output_text"):
+            if text := _text(block.get("text"), t('m0792')):
+                parts.append(text)
+        elif kind in ("image_url", "input_image", "image"):
+            parts.append(_image(block, kind))
+        elif tool_blocks and kind in ("thinking", "redacted_thinking"):
+            continue
+        elif tool_blocks and kind == "tool_use":
+            parts.append(
+                CompatCall(
+                    _text(block.get("id"), t('m0502')),
+                    _named_tool(block.get("name")),
+                    json_text(_object(block.get("input"), t('m0493'))),
+                )
+            )
+        elif tool_blocks and kind == "tool_result":
+            parts.extend(
+                _result_parts(
+                    block.get("content", ""),
+                    _text(block.get("tool_use_id"), t('m0502')),
+                    is_error=_flag(block.get("is_error", False), "is_error"),
+                )
+            )
+        else:
+            raise CompatError(t('m0790'))
+    return parts
+
+
+def _message(data: dict[str, Any], protocol: Protocol) -> CompatMessage:
+    role = data.get("role")
+    if role in ("system", "developer", "user", "assistant", "tool"):
+        if protocol == "anthropic" and role not in ("system", "user", "assistant"):
+            raise CompatError(t('m0996'))
+    else:
+        raise CompatError(t('m0996'))
+    content = data.get("content")
+    if role == "tool":
+        parts = _result_parts(
+            content,
+            _text(data.get("tool_call_id"), t('m0502')),
+            _text(data.get("name"), t('m0494'), optional=True),
+        )
+    else:
+        parts = _content(content, optional=role == "assistant", tool_blocks=protocol == "anthropic")
+    if protocol == "openai" and role == "assistant" and data.get("tool_calls") is not None:
+        for call in _array(data["tool_calls"], "tool_calls"):
+            call = _object(call, t('m0501'))
+            function = _object(call.get("function"), t('m0492'))
+            parts.append(
+                CompatCall(
+                    _text(call.get("id"), t('m0502')),
+                    _named_tool(function.get("name")),
+                    _arguments(function.get("arguments")),
+                )
+            )
+    return CompatMessage(role, tuple(parts))
+
+
+def _responses_input(value: Any) -> tuple[CompatMessage, ...]:
+    if isinstance(value, str):
+        return (CompatMessage("user", (value,) if value else ()),)
+    messages = []
+    for item in _array(value, "input"):
+        data = _object(item, t('m1098'))
+        kind = data.get("type", "message")
+        if kind == "message":
+            messages.append(_message(data, "responses"))
+        elif kind == "function_call":
+            messages.append(
+                CompatMessage(
+                    "assistant",
+                    (
+                        CompatCall(
+                            _text(data.get("call_id"), t('m0502')),
+                            _named_tool(data.get("name")),
+                            _arguments(data.get("arguments")),
+                        ),
+                    ),
+                )
+            )
+        elif kind == "function_call_output":
+            messages.append(
+                CompatMessage(
+                    "tool",
+                    tuple(
+                        _result_parts(data.get("output"), _text(data.get("call_id"), t('m0502')))
+                    ),
+                )
+            )
+        elif kind != "reasoning":
+            raise CompatError(t('m0247'))
+    return tuple(messages)
+
+
+def _parse_tools(value: Any, protocol: Protocol) -> tuple[CompatTool, ...]:
+    tools = []
+    names: set[str] = set()
+    for i, item in enumerate(_array(value, "tools")):
+        data = _object(item, t('m0497'))
+        if protocol == "responses" and data.get("type") != "function":
+            continue  # Hosted tools have no local representation.
+        if protocol == "openai":
+            if data.get("type") != "function":
+                raise CompatError(t('m0268'))
+            data = _object(data.get("function"), t('m0492'))
+        if protocol == "anthropic" and data.get("type", "custom") != "custom":
+            continue
+        name = _named_tool(data.get("name"))
+        if name in names:
+            raise CompatError(t('m0496'), code="duplicate_tool_name")
+        names.add(name)
+        field = "input_schema" if protocol == "anthropic" else "parameters"
+        param = f"tools[{i}].{'function.' if protocol == 'openai' else ''}{field}"
+        schema = data.get(field)
+        if schema is not None and not isinstance(schema, (dict, bool)):
+            raise CompatError(t('m0491'), code="invalid_tool_schema", param=param)
+        tools.append(
+            CompatTool(
+                name,
+                _text(data.get("description"), t('m0498'), optional=True),
+                {} if schema is None else schema,
+                param,
+            )
+        )
+    return tuple(tools)
+
+
+def _response_format(value: Any, field_name: str) -> ResponseFormat:
+    if value is None:
+        return ResponseFormat()
+    data = _object(value, field_name)
+    kind = data.get("type", "text")
+    if kind == "text":
+        return ResponseFormat()
+    if kind == "json_object":
+        return ResponseFormat("json_object")
+    if kind != "json_schema":
+        raise CompatError(
+            t('m0286', arg0=field_name),
+            code="invalid_response_format",
+            param=field_name,
+        )
+    spec = data.get("json_schema")
+    if isinstance(spec, dict):
+        source, prefix = spec, f"{field_name}.json_schema"
+    elif "schema" in data or "name" in data:
+        source, prefix = data, field_name
+    else:
+        raise CompatError(
+            t('m0302', arg0=field_name),
+            code="invalid_response_format",
+            param=f"{field_name}.json_schema",
+        )
+    name = source.get("name")
+    if (
+        not isinstance(name, str)
+        or not name.strip()
+        or len(name.strip()) > 64
+        or not name.strip().isprintable()
+    ):
+        raise CompatError(
+            t('m0303', arg0=prefix),
+            code="invalid_response_format",
+            param=f"{prefix}.name",
+        )
+    schema = source.get("schema")
+    if not isinstance(schema, (dict, bool)):
+        raise CompatError(
+            t('m0304', arg0=prefix),
+            code="invalid_response_format",
+            param=f"{prefix}.schema",
+        )
+    strict = _flag(source.get("strict", False), "strict")
+    return ResponseFormat("json_schema", name.strip(), schema, strict)
+
+
+def _tool_choice(value: Any, tools: tuple[CompatTool, ...]) -> ToolChoice:
+    if isinstance(value, dict):
+        kind = value.get("type")
+        if kind in ("tool", "function"):
+            function = _object(value.get("function", value), t('m0622'))
+            name = _named_tool(function.get("name"))
+            if all(tool.name != name for tool in tools):
+                raise CompatError(t('m0267'))
+            return ToolChoice("required", name)
+        value = kind
+    if value is None or value == "auto":
+        return ToolChoice()
+    if value == "none":
+        return ToolChoice("none")
+    if value in ("any", "required") and tools:
+        return ToolChoice("required")
+    raise CompatError(t('m0987'))
+
+
+def parse_request(
+    body: dict[str, Any], protocol: Protocol, files: PromptFiles = PromptFiles()
+) -> CompatRequest:
+    model = _text(body.get("model"), "model")
+    if not model.strip() or len(model) > 200:
+        raise CompatError(t('m0965'))
+    if protocol == "responses":
+        system = _text(body.get("instructions"), "instructions", optional=True)
+        messages = _responses_input(body.get("input", [] if files.user else None))
+    else:
+        system = ""
+        if protocol == "anthropic":
+            parts = _content(body.get("system"), optional=True)
+            if not all(isinstance(part, str) for part in parts):
+                raise CompatError(t('m0264'))
+            system = "\n".join(part for part in parts if isinstance(part, str))
+        messages = tuple(
+            _message(_object(item, t('m0787')), protocol)
+            for item in _array(body.get("messages", [] if files.user else None), "messages")
+        )
+    if files.system:
+        system = "\n\n".join(filter(None, (files.system, system)))
+    if files.user:
+        if messages and messages[-1].role == "user":
+            messages = (*messages[:-1], CompatMessage("user", (*messages[-1].parts, files.user)))
+        else:
+            messages = (*messages, CompatMessage("user", (files.user,)))
+    if not any(msg.parts and msg.role not in {"system", "developer"} for msg in messages):
+        raise CompatError(t('m0982'))
+    metadata = body.get("metadata")
+    hint = (
+        metadata.get("user_id")
+        if protocol == "anthropic" and isinstance(metadata, dict)
+        else body.get("user")
+    )
+    tools = _parse_tools([] if body.get("tools") is None else body["tools"], protocol)
+    options = body.get("stream_options")
+    stream = body.get("stream")
+    choice = body.get("tool_choice")
+    if protocol == "anthropic":
+        parallel = not (
+            isinstance(choice, dict)
+            and _flag(choice.get("disable_parallel_tool_use", False), "disable_parallel_tool_use")
+        )
+        response_format = ResponseFormat()
+    else:
+        parallel = _flag(body.get("parallel_tool_calls", True), "parallel_tool_calls")
+        if protocol == "responses":
+            text = body.get("text")
+            if text is not None and not isinstance(text, dict):
+                raise CompatError(t('m0265'), param="text")
+            response_format = _response_format(
+                text.get("format") if isinstance(text, dict) else None, "text.format"
+            )
+        else:
+            response_format = _response_format(body.get("response_format"), "response_format")
+    return CompatRequest(
+        protocol,
+        model,
+        messages,
+        system,
+        tools,
+        _tool_choice(choice, tools),
+        hint if isinstance(hint, str) else "",
+        False if stream is None else _flag(stream, "stream"),
+        isinstance(options, dict) and options.get("include_usage") is True,
+        parallel,
+        files.context,
+        response_format,
+    )

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Logo Muse Connect">
+  <rect width="512" height="512" rx="96" fill="#09090B"/>
+  <path d="M124 376V136h56l76 88v96l-76-88v144Z" fill="#FFFFFF"/>
+  <path d="M256 224l76-88h56v240h-56V232l-76 88Z" fill="#F97316"/>
+  <circle cx="256" cy="272" r="20" fill="#FB923C" stroke="#09090B" stroke-width="8"/>
+</svg>

@@ -1,0 +1,117 @@
+"""Compile local-only JSON Schemas and describe violations without quoting their data."""
+
+from __future__ import annotations
+
+from itertools import islice
+from typing import Any
+
+from jsonschema import Draft7Validator, Draft202012Validator
+from jsonschema.exceptions import SchemaError
+from jsonschema.protocols import Validator
+from referencing import Registry, Resource
+from referencing.exceptions import CannotDetermineSpecification, Unresolvable
+from referencing.jsonschema import DRAFT7, DRAFT202012
+
+from muse_connect.compat.schema import CompatError, CompatTool
+from muse_connect.i18n import t
+
+_DRAFTS = {
+    "http://json-schema.org/draft-07/schema": (Draft7Validator, DRAFT7),
+    "https://json-schema.org/draft/2020-12/schema": (Draft202012Validator, DRAFT202012),
+}
+_REFS = ("$ref", "$dynamicRef", "$recursiveRef")
+
+
+def compile_schema(
+    schema: dict[str, Any] | bool,
+    *,
+    param: str,
+    message: str | None = None,
+    code: str = "invalid_tool_schema",
+) -> Validator:
+    if message is None:
+        message = t('m0490')
+    try:
+        uri = schema.get("$schema") if isinstance(schema, dict) else None
+        if uri is None and not (isinstance(schema, dict) and "$schema" in schema):
+            validator, specification = Draft202012Validator, DRAFT202012
+        else:
+            validator, specification = _DRAFTS[uri.rstrip("#")]
+        validator.check_schema(schema)
+        root = specification.create_resource(schema)
+        registry: Registry[Any] = Registry()  # The default retriever denies external lookups.
+        resolver = registry.resolver_with_root(root)
+        pending = [(root, resolver)]
+        checked: set[int] = set()
+        while pending:
+            resource, scope = pending.pop()
+            contents = resource.contents
+            if id(contents) in checked:
+                continue
+            checked.add(id(contents))
+            if isinstance(contents, dict):
+                for key in _REFS:
+                    if key not in contents:
+                        continue
+                    ref = contents[key]
+                    if not isinstance(ref, str) or not ref.startswith("#"):
+                        raise ValueError
+                    target = scope.lookup(ref)
+                    # Pointers can also name schemas outside standard $defs/definitions.
+                    if not isinstance(target.contents, (dict, bool)):
+                        raise ValueError
+                    if id(target.contents) not in checked:
+                        validator.check_schema(target.contents)
+                    pending.append(
+                        (
+                            Resource.from_contents(
+                                target.contents, default_specification=specification
+                            ),
+                            target.resolver,
+                        )
+                    )
+            pending.extend(
+                (child, scope.in_subresource(child)) for child in resource.subresources()
+            )
+        return validator(schema, registry=registry)
+    except (
+        AttributeError,
+        TypeError,
+        KeyError,
+        ValueError,
+        RecursionError,
+        SchemaError,
+        CannotDetermineSpecification,
+        Unresolvable,
+    ):
+        raise CompatError(message, code=code, param=param) from None
+
+
+def compile_tools(tools: tuple[CompatTool, ...]) -> dict[str, Validator]:
+    return {
+        tool.name: compile_schema(tool.schema, param=tool.param) for tool in tools
+    }
+
+
+class InvalidToolReply(Exception):
+    def __init__(self, issues: list[str]) -> None:
+        self.issues = issues
+
+    def repair_prompt(self) -> str:
+        return (
+            t('m0323')
+            + "\n".join(self.issues[:6])
+            + t('m0007')
+        )
+
+
+def violations(validator: Validator, arguments: Any) -> list[str]:
+    try:
+        return list(
+            dict.fromkeys(
+                str(error.validator) if error.validator else "false schema"
+                for error in islice(validator.iter_errors(arguments), 4)
+            )
+        )
+    except (RecursionError, Unresolvable):
+        return [t('m0721')]

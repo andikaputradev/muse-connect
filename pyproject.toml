@@ -1,0 +1,75 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "muse-connect"
+version = "0.15.0"
+description = "Muse Connect: self-hosted gateway connecting Muse accounts to chat platforms, OpenAI/Anthropic-compatible APIs, a bilingual web console, and ACP v1 IDEs."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [
+  { name = "Wahyu Andika Putra (Andika Putra Dev)", email = "wahyuandikaputra.co.id@gmail.com" },
+]
+maintainers = [
+  { name = "Andika Putra Dev", email = "wahyuandikaputra.co.id@gmail.com" },
+]
+dependencies = [
+  "muse-cli>=0.3.33",
+  "agent-client-protocol>=1.1.0",
+  "mcp>=1.26,<2",
+  "fastapi>=0.115.0",
+  "uvicorn[standard]>=0.32.0",
+  "httpx[socks]>=0.27.0",
+  "websockets>=13.0",
+  "python-socks[asyncio]>=2.7.0",
+  "cryptography>=42.0.0",
+  "aiosqlite>=0.20.0",
+  "pydantic>=2.9.0",
+  "pydantic-settings>=2.6.0",
+  "python-multipart>=0.0.12",
+  "edge-tts>=7.0.0",
+  "selenium==4.55.0",
+  "silk-python>=0.2.9",
+  "miniaudio>=1.73",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3.0",
+  "pytest-asyncio>=0.24.0",
+  "ruff>=0.7.0",
+]
+
+[project.scripts]
+muse-connect = "muse_connect.main:cli"
+# Compatibility alias for the pre-rebrand command name.
+muse2gate = "muse_connect.main:cli"
+
+[project.urls]
+Homepage = "https://andikadev.com"
+Support = "https://wa.me/6287730139582"
+# Legacy functional release and update repository only; owner and support identity is andikadev.com.
+Repository = "https://github.com/andikaputradev/muse-connect"
+
+[tool.hatch.build]
+# The built web console is git-ignored but must ship in wheels built from a checkout.
+artifacts = ["src/muse_connect/web/static/**"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/muse_connect"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501", "B008"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

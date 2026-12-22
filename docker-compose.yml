@@ -1,0 +1,163 @@
+services:
+  muse-connect:
+    image: ${MUSE_CONNECT_IMAGE:-ghcr.io/andikaputradev/muse-connect}:${MUSE_CONNECT_IMAGE_TAG:-latest}
+    build:
+      context: .
+      args:
+        INSTALL_FFMPEG: "${INSTALL_FFMPEG:-false}"
+    env_file: .env
+    networks: [default, login]
+    depends_on:
+      muse-browser:
+        condition: service_started
+    environment:
+      MUSE_BROWSER_LOGIN: embedded
+      MUSE_BROWSER_ALLOW_REMOTE_HTTP: "${MUSE_BROWSER_ALLOW_REMOTE_HTTP:-false}"
+      MUSE_CONNECT_HOST: "0.0.0.0"
+      MUSE_CONNECT_PORT: "8080"
+      MUSE_CONNECT_DATA_DIR: /app/data
+      PROXY_ENABLED: "${PROXY_ENABLED:-}"
+      PROXY_ONLY: "${PROXY_ONLY:-false}"
+      HTTP_PROXY: "${HTTP_PROXY:-}"
+      HTTPS_PROXY: "${HTTPS_PROXY:-}"
+      MUSE_PROXY: "${MUSE_PROXY:-}"
+      TELEGRAM_PROXY: "${TELEGRAM_PROXY:-}"
+      STT_PROXY: "${STT_PROXY:-}"
+      TTS_PROXY: "${TTS_PROXY:-}"
+      ONEBOT_MEDIA_PROXY: "${ONEBOT_MEDIA_PROXY:-}"
+      NO_PROXY: "${NO_PROXY:-localhost,127.0.0.1,::1,host.docker.internal}"
+      # Konfigurasi pengiriman awal; dapat diubah saat runtime di konsol web /push atau melalui perintah /push oleh administrator.
+      PROACTIVE_PUSH_ENABLED: "${PROACTIVE_PUSH_ENABLED:-true}"
+      PROACTIVE_PUSH_TARGETS: "${PROACTIVE_PUSH_TARGETS-qq,qq_bot,telegram,feishu,dingtalk,discord,wecom,slack,matrix,whatsapp,line}"
+      PROACTIVE_PUSH_ROUTES: "${PROACTIVE_PUSH_ROUTES:-}"
+      PROACTIVE_FORWARD_MODE: "${PROACTIVE_FORWARD_MODE:-all_unhandled}"
+      PROACTIVE_WATCH_BOUND_SESSIONS: "${PROACTIVE_WATCH_BOUND_SESSIONS:-true}"
+      PROACTIVE_INCLUDE_SOURCE_PREFIX: "${PROACTIVE_INCLUDE_SOURCE_PREFIX:-false}"
+      # Resmi QQ Bot: WebSocket atau /webhooks/qq-bot untuk panggilan balik.
+      QQ_BOT_ENABLED: "${QQ_BOT_ENABLED:-false}"
+      QQ_BOT_APP_ID: "${QQ_BOT_APP_ID:-}"
+      QQ_BOT_CLIENT_SECRET: "${QQ_BOT_CLIENT_SECRET:-}"
+      QQ_BOT_MODE: "${QQ_BOT_MODE:-websocket}"
+      QQ_BOT_SANDBOX: "${QQ_BOT_SANDBOX:-false}"
+      QQ_BOT_ADMIN_USERS: "${QQ_BOT_ADMIN_USERS:-}"
+      QQ_BOT_ALLOWED_USERS: "${QQ_BOT_ALLOWED_USERS:-}"
+      QQ_BOT_ALLOWED_GROUPS: "${QQ_BOT_ALLOWED_GROUPS:-}"
+      TELEGRAM_SYNC_COMMANDS: "${TELEGRAM_SYNC_COMMANDS:-true}"
+      TELEGRAM_REACTIONS_ENABLED: "${TELEGRAM_REACTIONS_ENABLED:-true}"
+      TELEGRAM_REACTION_APPROVALS: "${TELEGRAM_REACTION_APPROVALS:-true}"
+      TELEGRAM_PARSE_MODE: "${TELEGRAM_PARSE_MODE-HTML}"
+      # Feishu / Lark: Koneksi berkelanjutan atau /webhooks/feishu panggilan balik.
+      FEISHU_ENABLED: "${FEISHU_ENABLED:-false}"
+      FEISHU_APP_ID: "${FEISHU_APP_ID:-}"
+      FEISHU_APP_SECRET: "${FEISHU_APP_SECRET:-}"
+      FEISHU_MODE: "${FEISHU_MODE:-long_connection}"
+      FEISHU_DOMAIN: "${FEISHU_DOMAIN:-feishu}"
+      FEISHU_VERIFICATION_TOKEN: "${FEISHU_VERIFICATION_TOKEN:-}"
+      FEISHU_ENCRYPT_KEY: "${FEISHU_ENCRYPT_KEY:-}"
+      FEISHU_ADMIN_USERS: "${FEISHU_ADMIN_USERS:-}"
+      FEISHU_ALLOWED_USERS: "${FEISHU_ALLOWED_USERS:-}"
+      FEISHU_ALLOWED_GROUPS: "${FEISHU_ALLOWED_GROUPS:-}"
+      # Bot DingTalk: Mode Stream.
+      DINGTALK_ENABLED: "${DINGTALK_ENABLED:-false}"
+      DINGTALK_CLIENT_ID: "${DINGTALK_CLIENT_ID:-}"
+      DINGTALK_CLIENT_SECRET: "${DINGTALK_CLIENT_SECRET:-}"
+      DINGTALK_ROBOT_CODE: "${DINGTALK_ROBOT_CODE:-}"
+      DINGTALK_ADMIN_USERS: "${DINGTALK_ADMIN_USERS:-}"
+      DINGTALK_ALLOWED_USERS: "${DINGTALK_ALLOWED_USERS:-}"
+      DINGTALK_ALLOWED_GROUPS: "${DINGTALK_ALLOWED_GROUPS:-}"
+      # Discord Bot：Gateway。
+      DISCORD_ENABLED: "${DISCORD_ENABLED:-false}"
+      DISCORD_BOT_TOKEN: "${DISCORD_BOT_TOKEN:-}"
+      DISCORD_ADMIN_USERS: "${DISCORD_ADMIN_USERS:-}"
+      DISCORD_ALLOWED_USERS: "${DISCORD_ALLOWED_USERS:-}"
+      DISCORD_ALLOWED_GROUPS: "${DISCORD_ALLOWED_GROUPS:-}"
+      # Aplikasi Buatan Sendiri di WeChat Work: Webhook Terenkripsi (/webhooks/wecom).
+      WECOM_ENABLED: "${WECOM_ENABLED:-false}"
+      WECOM_CORP_ID: "${WECOM_CORP_ID:-}"
+      WECOM_AGENT_ID: "${WECOM_AGENT_ID:-}"
+      WECOM_SECRET: "${WECOM_SECRET:-}"
+      WECOM_TOKEN: "${WECOM_TOKEN:-}"
+      WECOM_ENCODING_AES_KEY: "${WECOM_ENCODING_AES_KEY:-}"
+      WECOM_ADMIN_USERS: "${WECOM_ADMIN_USERS:-}"
+      WECOM_ALLOWED_USERS: "${WECOM_ALLOWED_USERS:-}"
+      WECOM_ALLOWED_GROUPS: "${WECOM_ALLOWED_GROUPS:-}"
+      # Slack: Mode Socket koneksi berkelanjutan.
+      SLACK_ENABLED: "${SLACK_ENABLED:-false}"
+      SLACK_BOT_TOKEN: "${SLACK_BOT_TOKEN:-}"
+      SLACK_APP_TOKEN: "${SLACK_APP_TOKEN:-}"
+      SLACK_ADMIN_USERS: "${SLACK_ADMIN_USERS:-}"
+      SLACK_ALLOWED_USERS: "${SLACK_ALLOWED_USERS:-}"
+      SLACK_ALLOWED_GROUPS: "${SLACK_ALLOWED_GROUPS:-}"
+      # Matrix: Client-Server API v3 /sync polling berkala.
+      MATRIX_ENABLED: "${MATRIX_ENABLED:-false}"
+      MATRIX_HOMESERVER: "${MATRIX_HOMESERVER:-https://matrix.org}"
+      MATRIX_USER_ID: "${MATRIX_USER_ID:-}"
+      MATRIX_ACCESS_TOKEN: "${MATRIX_ACCESS_TOKEN:-}"
+      MATRIX_AUTO_JOIN: "${MATRIX_AUTO_JOIN:-true}"
+      MATRIX_ADMIN_USERS: "${MATRIX_ADMIN_USERS:-}"
+      MATRIX_ALLOWED_USERS: "${MATRIX_ALLOWED_USERS:-}"
+      MATRIX_ALLOWED_GROUPS: "${MATRIX_ALLOWED_GROUPS:-}"
+      # WhatsApp Cloud API：Webhook（/webhooks/whatsapp）。
+      WHATSAPP_ENABLED: "${WHATSAPP_ENABLED:-false}"
+      WHATSAPP_PHONE_NUMBER_ID: "${WHATSAPP_PHONE_NUMBER_ID:-}"
+      WHATSAPP_ACCESS_TOKEN: "${WHATSAPP_ACCESS_TOKEN:-}"
+      WHATSAPP_VERIFY_TOKEN: "${WHATSAPP_VERIFY_TOKEN:-}"
+      WHATSAPP_APP_SECRET: "${WHATSAPP_APP_SECRET:-}"
+      WHATSAPP_API_VERSION: "${WHATSAPP_API_VERSION:-v21.0}"
+      WHATSAPP_ADMIN_USERS: "${WHATSAPP_ADMIN_USERS:-}"
+      WHATSAPP_ALLOWED_USERS: "${WHATSAPP_ALLOWED_USERS:-}"
+      WHATSAPP_ALLOWED_GROUPS: "${WHATSAPP_ALLOWED_GROUPS:-}"
+      # LINE Messaging API：Webhook（/webhooks/line）。
+      LINE_ENABLED: "${LINE_ENABLED:-false}"
+      LINE_CHANNEL_ACCESS_TOKEN: "${LINE_CHANNEL_ACCESS_TOKEN:-}"
+      LINE_CHANNEL_SECRET: "${LINE_CHANNEL_SECRET:-}"
+      LINE_ADMIN_USERS: "${LINE_ADMIN_USERS:-}"
+      LINE_ALLOWED_USERS: "${LINE_ALLOWED_USERS:-}"
+      LINE_ALLOWED_GROUPS: "${LINE_ALLOWED_GROUPS:-}"
+      ACP_ENABLED: "${ACP_ENABLED:-true}"
+      ACP_DEFAULT_MODE: "${ACP_DEFAULT_MODE:-local_coding}"
+      ACP_APPROVAL_MODE: "${ACP_APPROVAL_MODE:-ask}"
+      ACP_ALLOW_OUTSIDE_CWD: "${ACP_ALLOW_OUTSIDE_CWD:-false}"
+      ACP_PROJECT_INSTRUCTIONS: "${ACP_PROJECT_INSTRUCTIONS:-true}"
+      ACP_PERSIST_SESSIONS: "${ACP_PERSIST_SESSIONS:-true}"
+      ACP_COMPACT_THRESHOLD_CHARS: "${ACP_COMPACT_THRESHOLD_CHARS:-240000}"
+      ACP_WARM_POOL_SIZE: "${ACP_WARM_POOL_SIZE:-1}"
+      ACP_REMOTE_URL: "${ACP_REMOTE_URL:-}"
+      ACP_REMOTE_TOKEN: "${ACP_REMOTE_TOKEN:-}"
+      # GitHub Rilis Periksa repositori (owner/repo).
+      UPDATE_CHECK_REPO: "${UPDATE_CHECK_REPO:-andikaputradev/muse-connect}"
+      MUSE_CONNECT_LANGUAGE: "${MUSE_CONNECT_LANGUAGE:-${MUSE2GATE_LANGUAGE:-id}}"
+    ports:
+      - "${MUSE_CONNECT_HOST_PORT:-8080}:8080"
+    volumes:
+      - ./data:/app/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  # No host ports, host files, application secrets or shared browser profile.
+  # Only the web console can attach to the temporary sign-in window.
+  muse-browser:
+    image: selenium/standalone-chromium:156.0-chromedriver-156.0-grid-4.55.0-20261212
+    shm_size: 2gb
+    mem_limit: "${MUSE_BROWSER_MEM_LIMIT:-1536m}"
+    healthcheck:
+      test: ["CMD-SHELL", "curl --noproxy '*' --fail --silent --show-error http://127.0.0.1:4444/status || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+    networks: [login]
+    environment:
+      SE_START_NO_VNC: "false"
+      SE_VNC_NO_PASSWORD: "true"
+      SE_SCREEN_WIDTH: "1024"
+      SE_SCREEN_HEIGHT: "768"
+      SE_NODE_MAX_SESSIONS: "1"
+      SE_NODE_SESSION_TIMEOUT: "320"
+      SE_SESSION_REQUEST_TIMEOUT: "20"
+      SE_ENABLE_TRACING: "false"
+    restart: unless-stopped
+
+networks:
+  login: {}

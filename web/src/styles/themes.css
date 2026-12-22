@@ -1,0 +1,348 @@
+/* andikadev.com style theme system: zinc neutrals, one orange accent by
+   default, light, dark and system modes. Eight accent themes remain as a
+   personal choice on the same neutral surfaces. Gradients are limited to the
+   page backdrop, the call to action and the second line of a heading. */
+
+:root {
+  color-scheme: light;
+  --background: #FAFAFA;
+  --card: #FFFFFF;
+  --popover-surface: #FFFFFF;
+  --foreground: #09090B;
+  --muted-foreground: #52525B;
+  --muted: #F4F4F5;
+  --table-header: #F4F4F5;
+  --border: #E4E4E7;
+  --border-strong: color-mix(in srgb, var(--border) 55%, var(--muted-foreground));
+  --input: #FFFFFF;
+  --primary-foreground: #FFFFFF;
+  --success: #146C2E;
+  --warning: #92400E;
+  --destructive: #B42318;
+  --popover-shadow: 0 16px 40px rgb(9 9 11 / 0.12);
+  /* Default accent before data-accent is applied: oranye. */
+  --accent-main: #F97316;
+  --accent-pressed: #EA580C;
+  --accent-soft: #FFEDD5;
+  --accent-text: #C2410C;
+  --ring: #EA580C;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #09090B;
+  --card: #18181B;
+  --popover-surface: #1C1C1F;
+  --foreground: #FAFAFA;
+  --muted-foreground: #A1A1AA;
+  --muted: #232327;
+  --table-header: #202024;
+  --border: #2C2C31;
+  --border-strong: color-mix(in srgb, var(--border) 45%, var(--muted-foreground));
+  --input: #121216;
+  --primary-foreground: #18181B;
+  --success: #7ED69A;
+  --warning: #FFC65C;
+  --destructive: #FF9A8A;
+  --popover-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+  --accent-main: #FB923C;
+  --accent-pressed: #F97316;
+  --accent-soft: color-mix(in srgb, #FB923C 16%, var(--card));
+  --accent-text: #FDBA74;
+  --ring: #FB923C;
+}
+
+html[data-accent="oranye"] {
+  --accent-main: #F97316;
+  --accent-pressed: #EA580C;
+  --accent-soft: #FFEDD5;
+  --accent-text: #C2410C;
+  --ring: #EA580C;
+  --primary-button-foreground: #18181B;
+  /* The reference call to action, exactly. */
+  --cta-from: #FED7AA;
+  --cta-to: #FB923C;
+  --cta-light: #FDE68A;
+  --cta-deep: #F97316;
+  --cta-glow: #F87116;
+}
+html[data-accent="terakota"] {
+  --accent-main: #B4472B;
+  --accent-pressed: #963A22;
+  --accent-soft: #F5E3DD;
+  --accent-text: #963A22;
+  --ring: #B4472B;
+}
+html[data-accent="teal"] {
+  --accent-main: #0F766E;
+  --accent-pressed: #0B5A54;
+  --accent-soft: #D9F0EE;
+  --accent-text: #0F766E;
+  --ring: #0F766E;
+}
+html[data-accent="biru"] {
+  --accent-main: #1D4ED8;
+  --accent-pressed: #1E3A8A;
+  --accent-soft: #DBEAFE;
+  --accent-text: #1D4ED8;
+  --ring: #1D4ED8;
+}
+html[data-accent="hijau"] {
+  --accent-main: #15803D;
+  --accent-pressed: #14532D;
+  --accent-soft: #DCFCE7;
+  --accent-text: #15803D;
+  --ring: #15803D;
+}
+html[data-accent="ungu"] {
+  --accent-main: #6D28D9;
+  --accent-pressed: #4C1D95;
+  --accent-soft: #EDE9FE;
+  --accent-text: #6D28D9;
+  --ring: #6D28D9;
+}
+html[data-accent="merah"] {
+  --accent-main: #C62828;
+  --accent-pressed: #991B1B;
+  --accent-soft: #FDE8E8;
+  --accent-text: #C62828;
+  --ring: #C62828;
+}
+html[data-accent="kuning"] {
+  --accent-main: #966400;
+  --accent-pressed: #7A5200;
+  --accent-soft: #FEF3C7;
+  --accent-text: #966400;
+  --ring: #966400;
+}
+
+
+html.dark[data-accent="oranye"] {
+  --accent-main: #FB923C;
+  --accent-pressed: #F97316;
+  --accent-soft: color-mix(in srgb, #FB923C 16%, var(--card));
+  --accent-text: #FDBA74;
+  --ring: #FB923C;
+  --primary-button-foreground: #18181B;
+}
+html.dark[data-accent="oranye"] {
+  --cta-from: #FED7AA;
+  --cta-to: #FB923C;
+}
+html.dark[data-accent="terakota"] {
+  --accent-main: #E8836A;
+  --accent-pressed: color-mix(in srgb, #E8836A 88%, black);
+  --accent-soft: color-mix(in srgb, #E8836A 16%, var(--card));
+  --accent-text: #E8836A;
+  --ring: #E8836A;
+}
+html.dark[data-accent="teal"] {
+  --accent-main: #5CC8BE;
+  --accent-pressed: color-mix(in srgb, #5CC8BE 88%, black);
+  --accent-soft: color-mix(in srgb, #5CC8BE 16%, var(--card));
+  --accent-text: #5CC8BE;
+  --ring: #5CC8BE;
+}
+html.dark[data-accent="biru"] {
+  --accent-main: #8AB4FF;
+  --accent-pressed: color-mix(in srgb, #8AB4FF 88%, black);
+  --accent-soft: color-mix(in srgb, #8AB4FF 16%, var(--card));
+  --accent-text: #8AB4FF;
+  --ring: #8AB4FF;
+}
+html.dark[data-accent="hijau"] {
+  --accent-main: #6FD08C;
+  --accent-pressed: color-mix(in srgb, #6FD08C 88%, black);
+  --accent-soft: color-mix(in srgb, #6FD08C 16%, var(--card));
+  --accent-text: #6FD08C;
+  --ring: #6FD08C;
+}
+html.dark[data-accent="ungu"] {
+  --accent-main: #B9A2FF;
+  --accent-pressed: color-mix(in srgb, #B9A2FF 88%, black);
+  --accent-soft: color-mix(in srgb, #B9A2FF 16%, var(--card));
+  --accent-text: #B9A2FF;
+  --ring: #B9A2FF;
+}
+html.dark[data-accent="merah"] {
+  --accent-main: #FF8A80;
+  --accent-pressed: color-mix(in srgb, #FF8A80 88%, black);
+  --accent-soft: color-mix(in srgb, #FF8A80 16%, var(--card));
+  --accent-text: #FF8A80;
+  --ring: #FF8A80;
+}
+html.dark[data-accent="kuning"] {
+  --accent-main: #FACC15;
+  --accent-pressed: color-mix(in srgb, #FACC15 88%, black);
+  --accent-soft: color-mix(in srgb, #FACC15 16%, var(--card));
+  --accent-text: #FACC15;
+  --ring: #FACC15;
+}
+
+
+/* Derived tokens shared by every accent and mode. --primary is the accent
+   text color, equal to the accent main except oranye and terakota light
+   where the pressed color is used so text on soft surfaces passes AA.
+   Buttons use --primary-button with the reference call to action gradient. */
+:root {
+  --primary: var(--accent-text);
+  --primary-button: var(--accent-main);
+  --primary-pressed: var(--accent-pressed);
+  --primary-button-foreground: var(--primary-foreground);
+  --selected: var(--accent-soft);
+  --selected-border: color-mix(in srgb, var(--accent-main) 65%, var(--border));
+  --rail: var(--card);
+  --rail-foreground: var(--foreground);
+  --rail-muted: var(--muted-foreground);
+  --rail-hover: var(--muted);
+  --rail-selected: var(--accent-soft);
+  --sidebar: var(--rail);
+  --accent-olive: var(--accent-main);
+  --accent-brass: var(--primary-button);
+  --neon: var(--accent-main);
+  --glass-bg: var(--card);
+  --glass-border: var(--border);
+  --glass-strong-bg: var(--card);
+  --glass-thin-bg: var(--card);
+  --panel-shadow: 0 1px 2px rgb(9 9 11 / 0.05);
+
+  /* Call to action: the accent rendered as a soft lit button. */
+  --cta-from: color-mix(in srgb, var(--accent-main) 88%, white);
+  --cta-to: var(--accent-main);
+  --cta-light: color-mix(in srgb, var(--accent-main) 55%, white);
+  --cta-deep: color-mix(in srgb, var(--accent-main) 78%, black);
+  --cta-glow: var(--accent-main);
+  --cta-gradient: radial-gradient(circle at 10% 0%, var(--cta-from) 0%, var(--cta-to) 100%);
+  --cta-shadow:
+    0 15px 25px -10px color-mix(in srgb, var(--cta-glow) 70%, transparent),
+    inset 0 4px 8px color-mix(in srgb, var(--cta-light) 70%, transparent),
+    inset 0 -4px 8px color-mix(in srgb, var(--cta-deep) 60%, transparent);
+  --cta-shadow-hover:
+    0 20px 30px -10px color-mix(in srgb, var(--cta-glow) 80%, transparent),
+    inset 0 4px 8px color-mix(in srgb, var(--cta-light) 70%, transparent),
+    inset 0 -4px 8px color-mix(in srgb, var(--cta-deep) 60%, transparent);
+
+  /* Page shell: a frosted panel floating on a zinc gradient. */
+  --backdrop:
+    radial-gradient(circle at 20% 10%, rgb(255 255 255 / 0.25) 0%, rgb(255 255 255 / 0) 55%),
+    radial-gradient(circle at 80% 30%, rgb(255 255 255 / 0.18) 0%, rgb(255 255 255 / 0) 60%),
+    linear-gradient(180deg, #A1A1AA 0%, #D4D4D8 100%);
+  --backdrop-solid: #D4D4D8;
+  --frame-bg: rgb(255 255 255 / 0.92);
+  --frame-border: rgb(255 255 255 / 0.55);
+  --frame-line: rgb(9 9 11 / 0.05);
+  --glass: rgb(255 255 255 / 0.55);
+  --glass-edge: rgb(255 255 255 / 0.6);
+  --glass-shadow: 0 2px 3px -1px rgb(0 0 0 / 0.1), 0 1px 0 0 rgb(25 28 33 / 0.02), 0 0 0 1px rgb(25 28 33 / 0.08);
+  --surface: rgb(255 255 255 / 0.82);
+  --surface-border: rgb(228 228 231 / 0.75);
+  --ink: #18181B;
+  --ink-soft: #27272A;
+  --gradient-text: linear-gradient(to bottom, #52525B, #71717A);
+  --lift-shadow: 0 1px 2px rgb(9 9 11 / 0.05), 0 16px 32px -24px rgb(9 9 11 / 0.35);
+  --card-radius: 1.25rem;
+  --success-tint: color-mix(in srgb, var(--success) 12%, var(--card));
+  --success-border: color-mix(in srgb, var(--success) 42%, var(--border));
+  --warning-tint: color-mix(in srgb, var(--warning) 14%, var(--card));
+  --warning-border: color-mix(in srgb, var(--warning) 42%, var(--border));
+  --error-tint: color-mix(in srgb, var(--destructive) 10%, var(--card));
+  --error-border: color-mix(in srgb, var(--destructive) 42%, var(--border));
+  --destructive-tint: var(--error-tint);
+  --destructive-border: var(--error-border);
+
+  /* Legacy scale aliases, derived from the tokens above. */
+  --neutral-1: var(--card);
+  --neutral-2: var(--background);
+  --neutral-3: var(--muted);
+  --neutral-4: color-mix(in srgb, var(--muted) 55%, var(--border));
+  --neutral-5: var(--border);
+  --neutral-6: color-mix(in srgb, var(--border) 65%, var(--muted-foreground));
+  --neutral-7: var(--border-strong);
+  --neutral-8: color-mix(in srgb, var(--muted-foreground) 70%, var(--border));
+  --neutral-9: var(--muted-foreground);
+  --neutral-10: color-mix(in srgb, var(--muted-foreground) 65%, var(--foreground));
+  --neutral-11: var(--muted-foreground);
+  --neutral-12: var(--foreground);
+  --accent-1: color-mix(in srgb, var(--accent-soft) 45%, var(--card));
+  --accent-2: color-mix(in srgb, var(--accent-soft) 75%, var(--card));
+  --accent-3: var(--accent-soft);
+  --accent-4: color-mix(in srgb, var(--accent-main) 18%, var(--accent-soft));
+  --accent-5: color-mix(in srgb, var(--accent-main) 32%, var(--accent-soft));
+  --accent-6: color-mix(in srgb, var(--accent-main) 65%, var(--border));
+  --accent-7: color-mix(in srgb, var(--accent-main) 65%, var(--accent-soft));
+  --accent-8: color-mix(in srgb, var(--accent-main) 80%, var(--accent-pressed));
+  --accent-9: var(--accent-main);
+  --accent-10: color-mix(in srgb, var(--accent-main) 55%, var(--accent-pressed));
+  --accent-11: var(--accent-text);
+  --accent-12: var(--accent-pressed);
+  --black-a2: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --black-a3: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --black-a7: color-mix(in srgb, var(--foreground) 42%, transparent);
+  --black-a8: color-mix(in srgb, var(--foreground) 52%, transparent);
+  --black-a10: color-mix(in srgb, var(--foreground) 68%, transparent);
+  --black-a11: color-mix(in srgb, var(--foreground) 80%, transparent);
+  --black-a12: color-mix(in srgb, var(--foreground) 92%, transparent);
+  --white-a2: rgb(255 255 255 / 0.12);
+  --white-a3: rgb(255 255 255 / 0.2);
+  --white-a8: rgb(255 255 255 / 0.65);
+  --white-a10: rgb(255 255 255 / 0.8);
+  --white-a12: rgb(255 255 255 / 0.95);
+
+  /* Group member identities: fixed hues so members stay distinguishable
+     under every accent theme. */
+  --teal-9: #0F766E; --indigo-9: #4F46A5; --iris-9: #8A4A74; --amber-9: #966400; --crimson-9: #9D2C4A; --jade-9: #1E7A46;
+  --member-teal-bg: #D9F0EE; --member-teal-fg: #0B5A54; --member-teal-border: #8FC9C3;
+  --member-indigo-bg: #E4E2F2; --member-indigo-fg: #37316E; --member-indigo-border: #ABA5D4;
+  --member-iris-bg: #F0E2EC; --member-iris-fg: #5E2A4E; --member-iris-border: #C69BB8;
+  --member-amber-bg: #FEF3C7; --member-amber-fg: #7A5200; --member-amber-border: #E3C878;
+  --member-crimson-bg: #F9E1E8; --member-crimson-fg: #7C1F3A; --member-crimson-border: #D89AAD;
+  --member-jade-bg: #DCFCE7; --member-jade-fg: #14532D; --member-jade-border: #93C9A6;
+}
+
+.dark {
+  --cta-from: color-mix(in srgb, var(--accent-main) 62%, white);
+  --backdrop:
+    radial-gradient(circle at 20% 10%, rgb(249 115 22 / 0.08) 0%, rgb(249 115 22 / 0) 50%),
+    radial-gradient(circle at 80% 30%, rgb(255 255 255 / 0.03) 0%, rgb(255 255 255 / 0) 60%),
+    linear-gradient(180deg, #09090B 0%, #18181B 100%);
+  --backdrop-solid: #18181B;
+  --frame-bg: rgb(18 18 22 / 0.94);
+  --frame-border: rgb(255 255 255 / 0.08);
+  --frame-line: rgb(255 255 255 / 0.045);
+  --glass: rgb(24 24 27 / 0.7);
+  --glass-edge: rgb(255 255 255 / 0.08);
+  --glass-shadow: 0 2px 3px -1px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --surface: rgb(24 24 27 / 0.85);
+  --surface-border: rgb(63 63 70 / 0.55);
+  --ink: #09090B;
+  --ink-soft: #18181B;
+  --gradient-text: linear-gradient(to bottom, #F4F4F5, #A1A1AA);
+  --panel-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+  --lift-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 32px -24px rgb(0 0 0 / 0.8);
+  --accent-1: color-mix(in srgb, var(--accent-main) 8%, var(--card));
+  --accent-2: color-mix(in srgb, var(--accent-main) 12%, var(--card));
+  --accent-3: var(--accent-soft);
+  --accent-4: color-mix(in srgb, var(--accent-main) 24%, var(--card));
+  --accent-5: color-mix(in srgb, var(--accent-main) 34%, var(--card));
+  --accent-6: color-mix(in srgb, var(--accent-main) 65%, var(--border));
+  --accent-7: color-mix(in srgb, var(--accent-main) 60%, var(--card));
+  --accent-8: color-mix(in srgb, var(--accent-main) 78%, var(--card));
+  --accent-9: var(--accent-main);
+  --accent-10: color-mix(in srgb, var(--accent-main) 82%, white);
+  --accent-11: var(--accent-text);
+  --accent-12: color-mix(in srgb, var(--accent-main) 62%, white);
+  --black-a2: rgb(0 0 0 / 0.18);
+  --black-a3: rgb(0 0 0 / 0.28);
+  --black-a7: rgb(0 0 0 / 0.55);
+  --black-a8: rgb(0 0 0 / 0.65);
+  --black-a10: rgb(0 0 0 / 0.8);
+  --black-a11: rgb(0 0 0 / 0.88);
+  --black-a12: rgb(0 0 0 / 0.95);
+  --teal-9: #5CC8BE; --indigo-9: #A5A0D9; --iris-9: #D29CC2; --amber-9: #FACC15; --crimson-9: #E58AA5; --jade-9: #6FD08C;
+  --member-teal-bg: #123B38; --member-teal-fg: #8FE0D6; --member-teal-border: #2E6B64;
+  --member-indigo-bg: #26243D; --member-indigo-fg: #C4C0E8; --member-indigo-border: #4C4878;
+  --member-iris-bg: #37202F; --member-iris-fg: #DFB3D2; --member-iris-border: #6E4462;
+  --member-amber-bg: #3A2E08; --member-amber-fg: #F5D67A; --member-amber-border: #7A5C1E;
+  --member-crimson-bg: #3D1A26; --member-crimson-fg: #F0A8BE; --member-crimson-border: #7A3A4E;
+  --member-jade-bg: #123524; --member-jade-fg: #8FE0AC; --member-jade-border: #2E6B45;
+}

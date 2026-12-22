@@ -1,0 +1,13 @@
+# Compatibility override for the v0.9.0 standalone, password-protected login desktop.
+services:
+  muse-connect:
+    environment:
+      MUSE_BROWSER_LOGIN: docker
+
+  muse-browser:
+    ports:
+      - "127.0.0.1:7900:7900"
+    environment:
+      SE_START_NO_VNC: "true"
+      SE_VNC_NO_PASSWORD: "false"
+      SE_VNC_PASSWORD: ${MUSE_BROWSER_PASSWORD:?Set a private desktop password}

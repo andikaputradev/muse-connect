@@ -1,0 +1,25 @@
+{
+  "background_color": "#FFFFFF",
+  "description": "Konsol Muse Connect oleh Wahyu Andika Putra melalui Andika Putra Dev (andikadev.com) untuk kanal chat, API, persetujuan, dan pengaturan.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any maskable",
+      "sizes": "192x192",
+      "src": "/icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any maskable",
+      "sizes": "512x512",
+      "src": "/icon-512.png",
+      "type": "image/png"
+    }
+  ],
+  "lang": "id",
+  "name": "Muse Connect | Andika Putra Dev",
+  "scope": "/",
+  "short_name": "Muse Connect",
+  "start_url": "/",
+  "theme_color": "#FFFFFF"
+}

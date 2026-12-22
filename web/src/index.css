@@ -1,0 +1,132 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./styles/themes.css";
+
+@source not inline("text-[11px]");
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --radius: var(--radius-xl);
+  --font-sans: "Inter Variable", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--popover-surface);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent-soft);
+  --color-accent-foreground: var(--accent-text);
+  --color-accent-main: var(--accent-main);
+  --color-accent-pressed: var(--accent-pressed);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-primary-button: var(--primary-button);
+  --color-primary-pressed: var(--primary-pressed);
+  --color-primary-button-foreground: var(--primary-button-foreground);
+  --color-selected: var(--selected);
+  --color-table-header: var(--table-header);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-neon: var(--neon);
+
+  /* Route status utilities used by shared badges, approval cards and toasts through Radix. */
+  --color-black: var(--black-a12);
+  --color-emerald-400: var(--success);
+  --color-emerald-500: var(--success);
+  --color-emerald-600: var(--success);
+  --color-amber-400: var(--warning);
+  --color-amber-500: var(--warning);
+  --color-amber-600: var(--warning);
+  --color-rose-400: var(--destructive);
+  --color-rose-500: var(--destructive);
+  --color-rose-600: var(--destructive);
+  --color-blue-400: var(--primary);
+  --color-blue-500: var(--primary);
+  --color-blue-600: var(--primary);
+}
+
+@theme {
+  --radius-xl: 16px;
+  --radius-nested: 10px;
+  --default-transition-duration: 250ms;
+  --default-transition-timing-function: ease-out;
+  --ease-out: ease-out;
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-marquee: marquee 30s linear infinite;
+  --animate-marquee-vertical: marquee-vertical 30s linear infinite;
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(calc(-100% - var(--gap, 1rem))); }
+  }
+  @keyframes marquee-vertical {
+    from { transform: translateY(0); }
+    to { transform: translateY(calc(-100% - var(--gap, 1rem))); }
+  }
+}
+
+@utility scrollbar-hide {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+@utility glass {
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+@utility glass-strong {
+  background: var(--card);
+}
+@utility glass-thin {
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+:root {
+  color: var(--foreground);
+  background: var(--backdrop-solid);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-optical-sizing: auto;
+  font-synthesis: none;
+}
+
+body { margin: 0; min-width: 320px; font-size: 14px; }
+@layer base {
+  b, strong { font-weight: 600; }
+}
+/* Shared controls use Tailwind utilities for small labels and outlines. */
+[class~="text-[11px]"], small { font-size: 12px; }
+.border { border-width: 1px; }
+.border-t { border-top-width: 1px; }
+.border-r { border-right-width: 1px; }
+.border-b { border-bottom-width: 1px; }
+.border-l { border-left-width: 1px; }
+button.rounded-xl, [role="tab"], [data-tabs-indicator] { border-radius: var(--radius-nested); }
+button:not(:disabled) { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+button, input, textarea, select { font: inherit; }
+/* The call to action, focus ring and selection colours live in styles/gate.css,
+   which every screen loads first. */
+.technical, time { font-variant-numeric: tabular-nums; }
+.technical { font-family: var(--font-mono); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

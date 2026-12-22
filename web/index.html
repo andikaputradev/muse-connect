@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="id-ID">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#FAFAFA" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="author" content="Wahyu Andika Putra (Andika Putra Dev, andikadev.com)" />
+    <meta name="description" content="Konsol Muse Connect oleh Andika Putra Dev (andikadev.com) untuk mengoperasikan Muse melalui WhatsApp, Telegram, web, dan API yang kompatibel." />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Muse Connect | Andika Putra Dev" />
+    <meta property="og:url" content="https://andikadev.com" />
+    <meta property="og:title" content="Konsol Muse Connect" />
+    <meta property="og:description" content="Konsol operasi Muse Connect oleh Andika Putra Dev (andikadev.com) untuk kanal chat, API, persetujuan, dan pengaturan." />
+    <meta property="og:image" content="/icon-512.png" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Konsol Muse Connect | Andika Putra Dev" />
+    <meta name="twitter:description" content="Konsol Muse Connect oleh Andika Putra Dev (andikadev.com)." />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script>
+      (() => {
+        const root = document.documentElement;
+        let theme, accent, language;
+        try {
+          theme = localStorage.getItem("muse_connect_theme") ?? localStorage.getItem("muse2gate_theme");
+          accent = localStorage.getItem("muse_connect_accent");
+          language = localStorage.getItem("muse_connect_language") ?? localStorage.getItem("muse2gate_language");
+        } catch { /* Use system defaults when storage is unavailable. */ }
+        const accents = ["oranye", "terakota", "teal", "biru", "hijau", "ungu", "merah", "kuning"];
+        if (!accents.includes(accent)) accent = "oranye";
+        const dark = theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        root.classList.toggle("dark", dark);
+        root.dataset.accent = accent;
+        root.style.colorScheme = dark ? "dark" : "light";
+const background = dark ? "#09090B" : "#FAFAFA";
+        document.querySelector('meta[name="theme-color"]').content = background;
+        root.lang = language === "en" ? "en-US" : "id-ID";
+        document.title = language === "en" ? "Muse Connect console" : "Konsol Muse Connect";
+      })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/muse-connect-logo.svg" />
+    <title>Konsol Muse Connect</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

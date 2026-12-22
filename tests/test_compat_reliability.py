@@ -1,0 +1,338 @@
+"""Coverage for the two issue #6 reliability fixes: zero-call nudging and repeat circuit breaking."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import pytest
+
+from muse_connect.compat.prompt import (
+    TOOL_NUDGE,
+    _call_streaks,
+    looks_like_dodge,
+    looks_like_plan,
+)
+from muse_connect.compat.schema import CompatCall, CompatMessage, CompatToolResult
+from tests.test_compat_api import (
+    _ANSWER,
+    _ANTHROPIC_TOOLS,
+    _CALL,
+    _CHAT,
+    _FUNCTION,
+    _MESSAGES,
+    _RESPONSES,
+    _TOOLS,
+    Harness,
+    _body,
+    _message,
+)
+from tests.test_compat_api import runtime as runtime
+
+_TOOLS_BY_PATH = {
+    _CHAT: _TOOLS,
+    _MESSAGES: _ANTHROPIC_TOOLS,
+    _RESPONSES: [{"type": "function", **_FUNCTION}],
+}
+
+
+def _tools(path: str) -> list[dict[str, Any]]:
+    return json.loads(json.dumps(_TOOLS_BY_PATH[path]))
+
+_PLANS = (
+    "Checking for note.txt and updating its version line.",
+    "I'll check memory and the workspace for patch.txt before applying the edit.",
+    "Creating `calc.js` and running it with Node.",
+    'Aku akan cari dulu file patch.txt untuk melihat apa saja yang perlu diubah, baru kemudian aku mulai mengerjakannya.',
+    'Baiklah, Meow, aku akan menulis kodenya dan menjalankan verifikasi.',
+    'Sedang membaca informasi perangkat keras di komputer Anda, meow.',
+    "Gathering the build logs before editing.",
+)
+_ANSWERS = (
+    _ANSWER,
+    'Boleh. Repositori ini menggunakan lisensi MIT.',
+    "I checked the workspace; note.txt is not there.",
+    "```python\nprint(1)\n```",
+    "x" * 1300 + " Let me know if you need more.",
+)
+
+
+@pytest.mark.parametrize("text", _PLANS)
+def test_plan_shaped_replies_are_detected(text: str) -> None:
+    assert looks_like_plan(text)
+
+
+@pytest.mark.parametrize("text", _ANSWERS)
+def test_answers_and_deliverables_are_not_plans(text: str) -> None:
+    assert not looks_like_plan(text)
+
+
+_DODGES = (
+    'Di sini saya tidak bisa langsung membaca informasi CPU, memori, kartu grafis, dan hard disk di komputer Anda, saat ini saya hanya bisa melihat bahwa lingkungan sesi yang digunakan adalah Windows 11 Pro 10.0.26300, dengan direktori di C:\\Users\\littl.',
+    'Aku nggak bisa langsung membaca data di komputer kamu, meow.\n\nJalankan perintah di bawah ini di PowerShell di komputer kamu, lalu tempelkan hasilnya di sini:\n\n```powershell\npowershell -NoProfile -Command "Get-CimInstance Win32_Processor"\n```',
+    "I can't access your local machine, so please run this in your terminal and paste the output back.",
+)
+_NOT_DODGES = (
+    _ANSWER,
+    'Boleh. Repositori ini menggunakan lisensi MIT.',
+    'Menginstal dependensi: Jalankan perintah `npm install` di komputer Anda, lalu jalankan `npm test` untuk memverifikasi.',
+    "```python\nprint(1)\n```",
+)
+
+
+@pytest.mark.parametrize("text", _DODGES)
+def test_handing_actionable_work_back_to_the_user_is_detected(text: str) -> None:
+    assert looks_like_dodge(text)
+
+
+@pytest.mark.parametrize("text", _NOT_DODGES)
+def test_answers_and_instructions_are_not_dodges(text: str) -> None:
+    assert not looks_like_dodge(text)
+
+
+def test_call_streaks_count_identical_calls_without_is_error() -> None:
+    messages = (
+        CompatMessage("assistant", (CompatCall("a1", "run", '{"cmd":"node t.js"}'),)),
+        CompatMessage("tool", (CompatToolResult("a1", "exit 127", "run"),)),
+        CompatMessage("assistant", (CompatCall("a2", "run", '{"cmd":"node t.js"}'),)),
+        CompatMessage("tool", (CompatToolResult("a2", "exit 127", "run"),)),
+        CompatMessage("assistant", (CompatCall("a3", "read", '{"path":"t.js"}'),)),
+        CompatMessage("tool", (CompatToolResult("a3", "ok", "read"),)),
+        CompatMessage("assistant", (CompatCall("a4", "run", '{"cmd":"node t.js"}'),)),
+        CompatMessage("tool", (CompatToolResult("a4", "exit 127", "run"),)),
+    )
+    assert _call_streaks(messages) == {"a1": 1, "a2": 2, "a3": 1, "a4": 1}
+
+
+def _history(calls: list[dict[str, str]]) -> list[dict[str, Any]]:
+    messages: list[dict[str, Any]] = [_message('Pastikan ketiga pemeriksaan ini berjalan lancar')]
+    for call in calls:
+        messages.append(
+            {"role": "assistant", "content": None, "tool_calls": [call | {"type": "function"}]}
+        )
+        messages.append(
+            {
+                "role": "tool",
+                "tool_call_id": call["id"],
+                "content": "bash: node: command not found",
+            }
+        )
+    return messages
+
+
+def _tool_call(identifier: str, command: str = "node calc.js") -> dict[str, str]:
+    return {
+        "id": identifier,
+        "function": {"name": "run_command", "arguments": json.dumps({"command": command})},
+    }
+
+
+_RUNNER = [
+    {
+        "type": "function",
+        "function": {
+            "name": "run_command",
+            "description": 'Menjalankan perintah',
+            "parameters": {
+                "type": "object",
+                "properties": {"command": {"type": "string"}},
+                "required": ["command"],
+            },
+        },
+    }
+]
+
+
+@pytest.mark.parametrize("path", [_CHAT, _MESSAGES, _RESPONSES])
+def test_plan_only_reply_is_nudged_before_the_client_sees_it(runtime: Harness, path: str) -> None:
+    runtime.replies.extend((_PLANS[0], _CALL))
+    body = _body(path, tools=_tools(path), tool_choice="auto")
+    body["messages" if path != _RESPONSES else "input"] = [_message('Ubah baris versi pada file note.txt menjadi 1.4')]
+    one = runtime.client.post(path, json=body)
+    assert one.is_success, one.text
+    assert len(runtime.sent) == 2
+    assert runtime.sent[1][0] == TOOL_NUDGE()
+    assert _PLANS[0] not in one.text and "weather" in one.text
+
+
+@pytest.mark.parametrize("path", [_CHAT, _MESSAGES])
+def test_answer_without_tool_need_is_returned_without_extra_round_trip(
+    runtime: Harness, path: str
+) -> None:
+    runtime.replies.append(_ANSWER)
+    body = _body(path, tools=_tools(path), tool_choice="auto")
+    one = runtime.client.post(path, json=body)
+    assert one.is_success, one.text
+    assert len(runtime.sent) == 1
+    assert _ANSWER in one.text
+
+
+@pytest.mark.parametrize("path", [_CHAT, _MESSAGES, _RESPONSES])
+def test_dodge_reply_is_nudged_before_the_client_sees_it(runtime: Harness, path: str) -> None:
+    runtime.replies.extend((_DODGES[0], _CALL))
+    body = _body(path, tools=_tools(path), tool_choice="auto")
+    body["messages" if path != _RESPONSES else "input"] = [_message('Coba lihat spesifikasi komputer saya')]
+    one = runtime.client.post(path, json=body)
+    assert one.is_success, one.text
+    assert len(runtime.sent) == 2
+    assert runtime.sent[1][0] == TOOL_NUDGE()
+    assert _DODGES[0] not in one.text and "weather" in one.text
+
+
+def test_dodge_twice_after_the_nudge_fails_loudly(runtime: Harness) -> None:
+    runtime.replies.extend((_DODGES[0], _DODGES[1]))
+    reply = runtime.client.post(_CHAT, json=_body(_CHAT, tools=_TOOLS, tool_choice="auto"))
+    assert reply.status_code == 502, reply.text
+    assert reply.json()["error"]["code"] == "tool_call_required"
+    assert len(runtime.sent) == 2
+
+
+@pytest.mark.parametrize("path", [_CHAT, _MESSAGES, _RESPONSES])
+def test_required_tool_choice_fails_loudly_instead_of_ending_silently(
+    runtime: Harness, path: str
+) -> None:
+    runtime.replies.extend((_PLANS[1], _ANSWER))
+    choice = {"type": "any"} if path == _MESSAGES else "required"
+    refused = runtime.client.post(path, json=_body(path, tools=_tools(path), tool_choice=choice))
+    assert refused.status_code == 502, refused.text
+    assert 'tidak memanggil alat sesuai permintaan' in refused.text
+    assert len(runtime.sent) == 2
+
+
+def test_named_tool_choice_fails_loudly_after_the_nudge(runtime: Harness) -> None:
+    runtime.replies.extend((_PLANS[2], _PLANS[2]))
+    tools = [{"type": "function", "name": "run_command", **_RUNNER[0]["function"]}]
+    body = _body(
+        _RESPONSES,
+        tools=tools,
+        tool_choice={"type": "function", "name": "run_command"},
+    )
+    refused = runtime.client.post(_RESPONSES, json=body)
+    assert refused.status_code == 502, refused.text
+    assert refused.json()["error"]["code"] == "tool_call_required"
+    assert len(runtime.sent) == 2
+
+
+def test_repeated_identical_call_trips_the_circuit_breaker(runtime: Harness) -> None:
+    body = _body(
+        _CHAT,
+        tools=_RUNNER,
+        messages=_history([_tool_call(f"call_{index}") for index in range(3)]),
+    )
+    blocked = runtime.client.post(_CHAT, json=body)
+    assert blocked.status_code == 409, blocked.text
+    assert blocked.json()["error"]["code"] == "tool_loop_detected"
+    assert not runtime.sent
+
+
+def test_second_repeat_only_warns_and_still_sends(runtime: Harness) -> None:
+    runtime.replies.append(_ANSWER)
+    body = _body(
+        _CHAT,
+        tools=_RUNNER,
+        messages=_history([_tool_call(f"call_{index}") for index in range(2)]),
+    )
+    reply = runtime.client.post(_CHAT, json=body)
+    assert reply.is_success, reply.text
+    assert len(runtime.sent) == 1
+    prompt = runtime.sent[0][0]
+    assert '[Putus Sirkuit] Panggilan yang sama (alat yang sama, parameter yang sama) telah terjadi sebanyak 2 kali berturut-turut.' in prompt
+
+
+def test_repeat_limit_can_be_disabled(runtime: Harness) -> None:
+    assert runtime.client.put("/api/settings", json={"api": {"tool_repeat_limit": 0}}).is_success
+    runtime.replies.append(_ANSWER)
+    body = _body(
+        _CHAT,
+        tools=_RUNNER,
+        messages=_history([_tool_call(f"call_{index}") for index in range(4)]),
+    )
+    reply = runtime.client.post(_CHAT, json=body)
+    assert reply.is_success, reply.text
+    assert len(runtime.sent) == 1
+
+
+def test_auto_plan_twice_after_the_nudge_fails_loudly(runtime: Harness) -> None:
+    runtime.replies.extend((_PLANS[0], _PLANS[4]))
+    reply = runtime.client.post(_CHAT, json=_body(_CHAT, tools=_TOOLS, tool_choice="auto"))
+    assert reply.status_code == 502, reply.text
+    assert reply.json()["error"]["code"] == "tool_call_required"
+    assert len(runtime.sent) == 2
+
+
+def test_nudge_can_be_disabled(runtime: Harness) -> None:
+    assert runtime.client.put("/api/settings", json={"api": {"tool_nudge": False}}).is_success
+    runtime.replies.append(_PLANS[0])
+    reply = runtime.client.post(_CHAT, json=_body(_CHAT, tools=_TOOLS, tool_choice="auto"))
+    assert reply.is_success, reply.text
+    assert len(runtime.sent) == 1
+    assert reply.json()["choices"][0]["message"]["content"] == _PLANS[0]
+
+
+def test_repair_that_only_yields_text_still_fails_loudly(runtime: Harness) -> None:
+    broken = '<muse_tool name="weather">{"city": 1}</muse_tool>'
+    runtime.replies.extend((broken, _ANSWER))
+    reply = runtime.client.post(_CHAT, json=_body(_CHAT, tools=_TOOLS, tool_choice="auto"))
+    assert reply.status_code == 502, reply.text
+    assert reply.json()["error"]["code"] == "invalid_tool_arguments"
+    assert len(runtime.sent) == 2
+    assert 'Balasan pada putaran sebelumnya tidak sesuai dengan protokol alat klien' in runtime.sent[1][0]
+
+
+def _multi_turn_history() -> list[dict[str, Any]]:
+    tool_call = {
+        "id": "old-call",
+        "type": "function",
+        "function": {"name": "weather", "arguments": json.dumps({"city": 'Kota Tua'})},
+    }
+    return [
+        _message('Tugas Lama'),
+        {"role": "assistant", "content": None, "tool_calls": [tool_call]},
+        {"role": "tool", "tool_call_id": "old-call", "content": 'Cerah'},
+        _message('Tugas Baru'),
+    ]
+
+
+def test_required_tool_choice_is_enforced_after_previous_tool_results(runtime: Harness) -> None:
+    runtime.replies.extend((_PLANS[0], _ANSWER))
+    refused = runtime.client.post(
+        _CHAT,
+        json=_body(_CHAT, tools=_TOOLS, tool_choice="required", messages=_multi_turn_history()),
+    )
+    assert refused.status_code == 502, refused.text
+    assert refused.json()["error"]["code"] == "tool_call_required"
+    assert len(runtime.sent) == 2
+
+
+def test_auto_dodge_nudge_works_for_new_task_after_previous_tool_results(
+    runtime: Harness,
+) -> None:
+    runtime.replies.extend((_DODGES[0], _CALL))
+    reply = runtime.client.post(
+        _CHAT,
+        json=_body(_CHAT, tools=_TOOLS, tool_choice="auto", messages=_multi_turn_history()),
+    )
+    assert reply.is_success, reply.text
+    assert len(runtime.sent) == 2
+    assert runtime.sent[1][0] == TOOL_NUDGE()
+
+
+def test_historical_repeat_chain_does_not_lock_new_topic(runtime: Harness) -> None:
+    history = [_message('Tugas Lama')]
+    for index in range(3):
+        call = _tool_call(f"old_{index}")
+        history.append(
+            {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [call | {"type": "function"}],
+            }
+        )
+        history.append(
+            {"role": "tool", "tool_call_id": call["id"], "content": "bash: not found"}
+        )
+    history.append(_message('Topik baru'))
+    runtime.replies.append(_ANSWER)
+    reply = runtime.client.post(_CHAT, json=_body(_CHAT, tools=_RUNNER, messages=history))
+    assert reply.is_success, reply.text
+    assert len(runtime.sent) == 1
