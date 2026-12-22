@@ -141,7 +141,7 @@ Semua contoh variabelnya ada di [`.env.example`](.env.example). Yang paling pent
 | `MUSE_CONNECT_DATA_DIR` | Folder data, database, dan sesi. Default-nya `./data`. |
 | `MUSE_BROWSER_LOGIN` | Mode login browser: `auto`, `cdp`, `embedded`, `chrome`, `edge`, `docker`, atau `off`. |
 | `PROXY_ENABLED` / `PROXY_ONLY` | Nyalain proksi keluar dan blokir permintaan keluar tanpa proksi valid. |
-| `UPDATE_CHECK_REPO` | Repo rilis buat cek update, default-nya `andikaputradev/muse-connect`. Repo dan image `ghcr.io/andikaputradev/muse-connect` perlu dibuat dan diterbitkan dari akun andikaputradev; sampai itu dilakukan, update online dan pull image baru belum berfungsi. |
+| `UPDATE_CHECK_REPO` | Repo rilis buat cek update, default-nya `andikaputradev/muse-connect`. Repo-nya sudah ada, tapi rilis dan image `ghcr.io/andikaputradev/muse-connect` belum diterbitkan; sampai itu dilakukan, update online dan pull image belum berfungsi. |
 
 Jangan commit `.env`, cookie, token, database sesi, atau backup sesi. File-file itu setara kredensial login.
 
@@ -209,7 +209,7 @@ tests/              tes backend
 docs/               panduan API dan catatan desain
 ```
 
-Package internal Python-nya masih bernama `muse_connect` dan path data lama dipertahankan, biar sesi dan database yang sudah ada tetap kebaca. Nama tampilan dan CLI utamanya Muse Connect, pemilik dan dukungannya Andika Putra Dev di andikadev.com, repo GitHub-nya `andikaputradev/muse-connect` dan image container-nya `ghcr.io/andikaputradev/muse-connect`. Keduanya perlu dibuat dan diterbitkan dari akun andikaputradev; sampai itu dilakukan, update online dan pull image baru belum berfungsi, jadi pasang dari salinan lokal atau build lokal.
+Package internal Python-nya masih bernama `muse_connect` dan path data lama dipertahankan, biar sesi dan database yang sudah ada tetap kebaca. Nama tampilan dan CLI utamanya Muse Connect, pemilik dan dukungannya Andika Putra Dev di andikadev.com, repo GitHub-nya `andikaputradev/muse-connect` dan image container-nya `ghcr.io/andikaputradev/muse-connect`. Repo-nya sudah ada, tapi rilis dan image belum diterbitkan; sampai itu dilakukan, update online dan pull image belum berfungsi, jadi pasang dari salinan lokal atau build lokal.
 
 ```bash
 uv run --locked pytest
@@ -235,7 +235,7 @@ Muse Connect dikelola oleh **Wahyu Andika Putra** melalui **Andika Putra Dev**. 
 - **X:** [x.com/andikaputradev](https://x.com/andikaputradev)
 - **Lokasi:** Wonosobo dan Semarang, Jawa Tengah, Indonesia
 
-Repo resmi `andikaputradev/muse-connect` dan image `ghcr.io/andikaputradev/muse-connect` perlu dibuat dan diterbitkan dari akun andikaputradev. Sampai itu dilakukan, update online dan pull image baru belum berfungsi.
+Repo resmi `andikaputradev/muse-connect` sudah ada, tapi rilis dan image `ghcr.io/andikaputradev/muse-connect` belum diterbitkan. Sampai itu dilakukan, update online dan pull image belum berfungsi.
 
 ---
 

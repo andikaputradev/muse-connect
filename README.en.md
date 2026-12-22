@@ -141,7 +141,7 @@ All example variables are in [`.env.example`](.env.example). The most important 
 | `MUSE_CONNECT_DATA_DIR` | Data, database, and session directory. Default `./data`. |
 | `MUSE_BROWSER_LOGIN` | Browser login mode: `auto`, `cdp`, `embedded`, `chrome`, `edge`, `docker`, or `off`. |
 | `PROXY_ENABLED` / `PROXY_ONLY` | Enables the outbound proxy and blocks external requests without a valid proxy. |
-| `UPDATE_CHECK_REPO` | Release repository checked for updates; default `andikaputradev/muse-connect`. The repository and the `ghcr.io/andikaputradev/muse-connect` image still need to be created and published from the andikaputradev account; until then, online updates and pulling the new image will not work. |
+| `UPDATE_CHECK_REPO` | Release repository checked for updates; default `andikaputradev/muse-connect`. The repository exists, but no release or `ghcr.io/andikaputradev/muse-connect` image has been published yet; until then, online updates and pulling the image will not work. |
 
 Do not commit `.env`, cookies, tokens, session databases, or session backups. These files are equivalent to login credentials.
 
@@ -209,7 +209,7 @@ tests/              backend tests
 docs/               API guide and design notes
 ```
 
-The internal Python package is still named `muse_connect`, and the old data path is retained so that existing sessions and databases remain accessible. The display name and main CLI are Muse Connect, the owner and support identity is Andika Putra Dev at andikadev.com, the GitHub repository is `andikaputradev/muse-connect` and the container image is `ghcr.io/andikaputradev/muse-connect`. Both still need to be created and published from the andikaputradev account; until then, online updates and pulling the new image will not work, so install from a local copy or a local build.
+The internal Python package is still named `muse_connect`, and the old data path is retained so that existing sessions and databases remain accessible. The display name and main CLI are Muse Connect, the owner and support identity is Andika Putra Dev at andikadev.com, the GitHub repository is `andikaputradev/muse-connect` and the container image is `ghcr.io/andikaputradev/muse-connect`. The repository exists, but no release or image has been published yet; until then, online updates and pulling the image will not work, so install from a local copy or a local build.
 
 ```bash
 uv run --locked pytest
@@ -235,7 +235,7 @@ Muse Connect is maintained by **Wahyu Andika Putra** through **Andika Putra Dev*
 - **X:** [x.com/andikaputradev](https://x.com/andikaputradev)
 - **Location:** Wonosobo and Semarang, Central Java, Indonesia
 
-The official `andikaputradev/muse-connect` repository and `ghcr.io/andikaputradev/muse-connect` image still need to be created and published from the andikaputradev account. Until then, online updates and pulling the new image will not work.
+The official `andikaputradev/muse-connect` repository exists, but no release or `ghcr.io/andikaputradev/muse-connect` image has been published yet. Until then, online updates and pulling the image will not work.
 
 ---
 
