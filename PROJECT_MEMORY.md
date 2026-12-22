@@ -6,7 +6,8 @@
 - Kamus aktif wajib dipasang (`initLanguage`) sebelum `import("./console-entry")` karena `lib/channels.ts` dan tabel label lain memanggil `m2t()` saat modul dimuat.
 - `.gitignore` ditambahkan. Hasil build `src/muse_connect/web/static/` tidak di-commit dan dimasukkan ke wheel lewat `tool.hatch.build.artifacts`.
 - Diuji dengan server mock: semua 13 rute desktop dan HP, terang dan gelap, menu, palet perintah, serta layar masuk dengan token uji. Belum diuji dengan akun Muse asli.
-- Repo `andikaputradev/muse-connect` sudah ada sejak push pertama 2026-12-22 (catatan lama yang bilang repo belum ada sudah tidak berlaku). Rilis dan image GHCR belum diterbitkan; workflow penerbit jalan saat tag `v*` didorong.
+- Repo `andikaputradev/muse-connect` sudah ada sejak push pertama 2026-12-22 (catatan lama yang bilang repo belum ada sudah tidak berlaku). Image GHCR v0.15.0 (biasa dan `-ffmpeg`, amd64 dan arm64, publik) sudah terbit 2026-12-22 lewat tag `v0.15.0`. GitHub Release belum dibuat, jadi cek pembaruan di konsol belum menemukan versi.
+- README.md dan README.en.md dirombak 2026-12-22 dengan struktur yang sama; ubah keduanya bersamaan.
 
 ## 2026-12-21 identitas pemilik, dukungan, dan kontak andikadev
 

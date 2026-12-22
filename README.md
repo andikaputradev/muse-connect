@@ -2,7 +2,7 @@
 
 <h1 align="center">Muse Connect</h1>
 
-<p align="center">Gateway self-hosted buat nyambungin Muse ke WhatsApp, Telegram, web, dan API kompatibel OpenAI &amp; Anthropic.</p>
+<p align="center">Gateway self-hosted untuk menghubungkan Muse ke WhatsApp, Telegram, web, serta API yang kompatibel dengan OpenAI dan Anthropic.</p>
 
 <p align="center">
 <a href="README.md">Bahasa Indonesia</a> | <a href="README.en.md">English</a>
@@ -14,140 +14,277 @@
 <img alt="Versi 0.15.0" src="https://img.shields.io/badge/Versi-0.15.0-0A0A0B.svg?style=flat-square" />
 <img alt="Lisensi MIT" src="https://img.shields.io/badge/License-MIT-0A0A0B.svg?style=flat-square" />
 <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-0A0A0B.svg?style=flat-square" />
-<img alt="Docker Compose" src="https://img.shields.io/badge/Docker-Compose-D9B563.svg?style=flat-square" />
+<img alt="Docker Compose" src="https://img.shields.io/badge/Docker-Compose-F97316.svg?style=flat-square" />
+<a href="https://github.com/andikaputradev/muse-connect/actions/workflows/release.yml"><img alt="Status penerbitan image" src="https://github.com/andikaputradev/muse-connect/actions/workflows/release.yml/badge.svg" /></a>
 </p>
 
 > [!WARNING]
-> Muse Connect ini bukan produk resmi Meta atau Muse, dan nggak ada afiliasinya sama Meta. Jalurnya nggak resmi, jadi sewaktu-waktu bisa berhenti jalan kalau protokolnya berubah. Pakai akun kamu sendiri aja ya, buat pemakaian pribadi, dan risikonya kamu tanggung sendiri.
+> Muse Connect bukan produk resmi Meta atau Muse dan tidak berafiliasi dengan Meta. Jalur yang dipakai tidak resmi, sehingga sewaktu-waktu bisa berhenti berfungsi jika protokolnya berubah. Gunakan hanya akun milik Anda sendiri untuk pemakaian pribadi. Risikonya Anda tanggung sendiri.
 
-## Jadi ini sebenarnya apa?
+## Daftar isi
 
-Muse Connect jalan sebagai satu layanan lokal yang ngubungin akun Muse yang sudah login ke beberapa tempat lain:
+- [Tentang Muse Connect](#tentang-muse-connect)
+- [Tampilan](#tampilan)
+- [Fitur](#fitur)
+- [Persyaratan](#persyaratan)
+- [Instalasi](#instalasi): [image siap pakai](#docker-dengan-image-siap-pakai), [build sendiri](#docker-dengan-build-dari-source), [skrip Linux](#skrip-instalasi-linux), [dari source](#langsung-dari-source), [Windows](#windows)
+- [Menghubungkan akun Muse](#menghubungkan-akun-muse)
+- [Perintah CLI](#perintah-cli)
+- [Kanal pesan](#kanal-pesan)
+- [API](#api)
+- [ACP untuk IDE](#acp-untuk-ide)
+- [Persetujuan otomatis](#persetujuan-otomatis)
+- [Konfigurasi](#konfigurasi)
+- [Bahasa dan tampilan](#bahasa-dan-tampilan)
+- [Keamanan](#keamanan)
+- [Backup, restore, dan pembaruan](#backup-restore-dan-pembaruan)
+- [Pemecahan masalah](#pemecahan-masalah)
+- [Pengembangan](#pengembangan)
+- [Pemilik, dukungan, dan kontak](#pemilik-dukungan-dan-kontak)
+- [Lisensi dan atribusi](#lisensi-dan-atribusi)
+
+## Tentang Muse Connect
+
+Muse Connect berjalan sebagai satu layanan lokal yang menghubungkan akun Muse yang sudah login ke beberapa tempat lain.
 
 <p align="center"><img src="assets/readme/alur.svg" alt="Alur Muse Connect: akun Muse ke Muse Connect, lalu ke WhatsApp, Telegram, web, API, dan ACP" width="860" /></p>
 
-Intinya Muse Connect itu jembatan biar Muse bisa diakses dari luar aplikasi Muse. Yang jawab tetap Muse dari akun kamu sendiri, Muse Connect cuma meneruskan pesannya:
+Singkatnya, Muse Connect adalah jembatan agar Muse bisa diakses dari luar aplikasi Muse. Balasan tetap datang dari Muse di akun Anda sendiri. Muse Connect hanya meneruskan pesannya:
 
-- **WhatsApp** lewat nomor bisnis resmi WhatsApp Cloud API, pesannya masuk lewat webhook. Kalau mau masuk grup atau pakai nomor sendiri, pakai bot WhatsApp kamu sendiri, bot itu yang memanggil API Muse Connect. Muse Connect sendiri tidak login ke nomor WA pribadi kamu.
-- **Telegram** lewat bot Telegram kamu sendiri. Orang chat botnya, yang jawab Muse.
-- **Discord, Slack, LINE, Feishu/Lark, DingTalk, WeCom, Matrix, dan QQ** sama polanya, lewat bot resmi masing-masing platform.
-- **Web** ada konsol dan chat web sendiri.
-- **API** buat aplikasi lain yang mau memanggil Muse seperti memanggil API OpenAI atau Anthropic, contohnya bot buatan sendiri atau aplikasi yang sudah mendukung API OpenAI.
+- **WhatsApp** lewat nomor bisnis resmi WhatsApp Cloud API, dengan pesan masuk melalui webhook. Untuk masuk grup atau memakai nomor sendiri, jalankan bot WhatsApp Anda sendiri dan biarkan bot itu memanggil API Muse Connect. Muse Connect tidak login ke nomor WhatsApp pribadi Anda.
+- **Telegram** lewat bot Telegram Anda sendiri. Orang mengobrol dengan bot, Muse yang menjawab.
+- **Discord, Slack, LINE, Feishu/Lark, DingTalk, WeCom, Matrix, dan QQ** dengan pola yang sama, lewat bot resmi masing-masing platform.
+- **Web** dengan konsol dan chat web sendiri.
+- **API** untuk aplikasi lain yang ingin memanggil Muse seperti memanggil API OpenAI atau Anthropic, misalnya bot buatan sendiri atau aplikasi yang sudah mendukung API OpenAI.
 
-## Tampilannya kayak apa?
+> [!IMPORTANT]
+> Muse Connect bukan API resmi Muse, bukan layanan publik untuk banyak orang, dan bukan pengganti keamanan akun. Perlakukan token admin, cookie sesi, database, dan backup sesi seperti kredensial login.
 
-Konsolnya mengikuti desain andikadev.com: bingkai halaman di atas latar gradasi zinc, navigasi pill kaca di bagian atas, judul halaman dua nada di tengah, kartu status gelap di beranda, kartu membulat besar, dan footer besar dengan jam WIB. Mode terang, gelap, dan sistem tersedia, dengan delapan pilihan aksen dan oranye sebagai bawaan. Di HP ada bilah navigasi bawah dan menu layar penuh. Gambar di bawah diambil dari mode mock ya, bukan akun asli: beranda di desktop (mode terang) dan di HP (mode gelap).
+## Tampilan
+
+Konsol web mengikuti desain andikadev.com: bingkai halaman di atas latar gradasi zinc, navigasi pill kaca di bagian atas, judul halaman dua nada di tengah, kartu status gelap di beranda, kartu bersudut membulat besar, dan footer besar dengan jam WIB. Tersedia mode terang, gelap, dan sistem, serta delapan pilihan aksen dengan oranye sebagai bawaan. Di HP ada bilah navigasi bawah dan menu layar penuh.
+
+Gambar di bawah diambil dari mode mock, bukan akun asli: beranda di desktop (mode terang) dan di HP (mode gelap).
 
 <p align="center">
 <img src="assets/readme/konsol-desktop.png" alt="Konsol Muse Connect di desktop" width="640" />
 <img src="assets/readme/konsol-hp.png" alt="Konsol Muse Connect di HP" width="220" />
 </p>
 
-Konsol web-nya buat login akun Muse, ngatur alokasi akun, lihat aktivitas dan persetujuan, ngelola kanal, akses API, ngatur proksi, sampai update layanan. Bahasa bawaan konsol dan sistemnya Bahasa Indonesia. Kalau mau Inggris, tinggal pencet tombol `ID | EN` di bilah atas atau di layar masuk.
+Konsol web dipakai untuk login akun Muse, mengatur alokasi akun, melihat aktivitas dan persetujuan, mengelola kanal, akses API, mengatur proksi, sampai memperbarui layanan. Bahasa bawaan konsol dan sistem adalah Bahasa Indonesia. Untuk bahasa Inggris, pakai tombol `ID | EN` di layar masuk, atau menu Tampilan di bilah atas (menu di HP) setelah masuk.
 
-Yang perlu diingat, ini bukan API resmi Muse, bukan layanan publik buat banyak orang, dan bukan pengganti keamanan akun. Token admin, cookie sesi, database, dan backup sesi itu anggap aja kayak kredensial login. Jaga baik-baik.
+## Fitur
 
-## Fiturnya apa aja?
+| Area | Yang tersedia |
+| --- | --- |
+| Akun | Banyak akun Muse, dengan alokasi per kanal atau per kunci API. |
+| Konsol web | Bahasa Indonesia dan Inggris dengan gaya andikadev.com, mode terang, gelap, dan sistem, delapan tema aksen (oranye sebagai bawaan), palet perintah Cmd atau Ctrl+K, dan checklist kesiapan sistem di beranda. |
+| Chat | Chat web dan grup multi-Muse dengan mention `@`, relay berurutan, mode paralel, banyak putaran, serta ringkasan moderator. |
+| Kanal pesan | 11 platform chat: QQ OneBot v11, QQ Bot resmi, Telegram, Feishu/Lark, DingTalk, Discord, WeCom, Slack, Matrix, WhatsApp, dan LINE. |
+| API | Kompatibel OpenAI Chat Completions dan Responses, kompatibel Anthropic Messages, sesi logis, upload file teks, dan alat (tool) yang dijalankan klien. |
+| IDE | Jembatan ACP v1 untuk IDE yang mendukung, termasuk koneksi lokal dan Docker jarak jauh. |
+| Media | Media, transkripsi suara, dan text-to-speech dari beberapa penyedia. |
+| Operasional | Persetujuan, aktivitas, push proaktif, pencarian info, dan ekspor log yang sudah disamarkan. |
+| Persetujuan otomatis | Ala muse-auto-approve, langsung dari server tanpa tab muse.ai terbuka. Mode YOLO menyetujui semua kartu, atau pakai aturan tepercaya per situs, aksi, dan chat di Pengaturan > Muse (kosong = mati). Kartu checkout dan pembelian tidak pernah disetujui otomatis. |
+| Jaringan | Proksi keluar per layanan, plus mode `PROXY_ONLY` untuk memblokir permintaan keluar yang tidak lewat proksi valid. |
+| Pembaruan | Update online dari konsol bila overlay updater diaktifkan, dengan backup sebelum ganti versi. |
 
-- Bisa banyak akun Muse, alokasinya bisa diatur per kanal atau per kunci API.
-- Konsol web Bahasa Indonesia dan Inggris bergaya andikadev, mode terang, gelap, dan sistem, delapan tema aksen dengan oranye sebagai bawaan, palet perintah Cmd atau Ctrl+K, dan checklist kesiapan sistem di beranda.
-- Chat web dan grup multi-Muse pakai mention `@`, relay berurutan, mode paralel, banyak putaran, plus ringkasan moderator.
-- 11 platform chat: QQ OneBot v11, QQ Bot resmi, Telegram, Feishu/Lark, DingTalk, Discord, WeCom, Slack, Matrix, WhatsApp, dan LINE.
-- API kompatibel OpenAI Chat Completions dan Responses, API kompatibel Anthropic Messages, sesi logis, upload file teks, dan alat yang dijalankan klien.
-- Jembatan ACP v1 buat IDE yang mendukung, termasuk koneksi lokal dan Docker jarak jauh.
-- Media, transkripsi suara, dan text-to-speech dari beberapa penyedia.
-- Persetujuan, aktivitas, push proaktif, pencarian info, dan ekspor log yang sudah disamarkan.
-- Persetujuan otomatis ala muse-auto-approve, langsung dari server tanpa tab muse.ai terbuka: mode YOLO menyetujui semua kartu, atau aturan tepercaya per situs, aksi, dan chat di Pengaturan > Muse (kosong = mati). Kartu checkout dan pembelian tidak pernah disetujui otomatis.
-- Proksi keluar per layanan, plus mode `PROXY_ONLY` buat ngeblokir permintaan keluar yang nggak lewat proksi valid.
-- Update online dari konsol kalau overlay updater kamu aktifkan, lengkap sama backup sebelum ganti versi.
+Setiap kanal tetap bergantung pada kredensial, izin platform, dan kondisi layanan upstream masing-masing.
 
-Tiap kanal tetap tergantung kredensial, izin platform, dan kondisi layanan upstream-nya masing-masing ya.
+## Persyaratan
 
-### Persetujuan otomatis
-
-Kartu persetujuan dari Muse biasanya harus diklik manual, dan itu bisa menghambat tugas yang berjalan lama atau terjadwal. Di Muse Connect, kartu tersebut bisa disetujui langsung dari server berdasarkan aturan tepercaya yang kamu tentukan sendiri, tanpa perlu membuka tab muse.ai.
-
-Aturannya diisi di konsol pada Pengaturan > Muse, atau lewat variabel `MUSE_AUTO_APPROVE_TRUSTED_SITES`, `MUSE_AUTO_APPROVE_TRUSTED_ACTIONS`, dan `MUSE_AUTO_APPROVE_TRUSTED_CHATS`. Aturan bisa dibatasi per situs, per aksi, atau per chat. Secara bawaan aturannya kosong, jadi fitur ini mati sampai kamu mengisinya. Kartu yang cocok dengan aturan akan disetujui otomatis dan tercatat di aktivitas, sedangkan kartu yang tidak cocok tetap menunggu persetujuan manual seperti biasa.
-
-Satu pengecualian yang selalu berlaku: kartu checkout dan pembelian tidak pernah disetujui otomatis, termasuk saat mode YOLO aktif. Mode YOLO sendiri menyetujui semua kartu lain, jadi gunakan hanya kalau kamu memang paham risikonya.
-
-## Butuh apa aja?
-
-Pilih salah satu cara jalaninnya:
+Pilih salah satu cara menjalankan:
 
 - Docker dan Docker Compose v2, atau
-- Python 3.11+, Node.js 22+, `uv`, dan Chrome atau Edge buat login browser lokal.
+- Python 3.11+, Node.js 22+, `uv`, serta Chrome atau Edge untuk login browser lokal.
 
-Kamu juga butuh akun Muse kamu sendiri. Kalau konsol atau webhook mau dibuka ke internet, siapin domain dan HTTPS.
+Anda juga perlu akun Muse sendiri. Domain dan HTTPS wajib disiapkan jika konsol atau webhook akan dibuka ke internet.
 
-## Mulai cepat pakai Docker
+Kontainer `muse-browser` di `docker-compose.yml` bisa memakai memori hingga 1,5 GB (atur lewat `MUSE_BROWSER_MEM_LIMIT`). Untuk server kecil, gunakan opsi `--no-browser` pada [skrip instalasi](#skrip-instalasi-linux).
 
-Clone repo rilis yang saat ini masih memakai nama lama untuk fungsi pembaruan. Identitas pemilik dan dukungan resmi tetap Andika Putra Dev di [andikadev.com](https://andikadev.com), lihat bagian Pemilik, dukungan, dan kontak di bawah:
+## Instalasi
 
-```bash
-git clone https://github.com/andikaputradev/muse-connect.git
-cd muse-connect
-cp .env.example .env
-```
+Image resmi ada di `ghcr.io/andikaputradev/muse-connect` untuk `linux/amd64` dan `linux/arm64`.
 
-Ganti `ADMIN_TOKEN` di `.env` pakai token acak yang kuat. Bahasa bawaannya sudah Indonesia kok:
+| Tag | Isi |
+| --- | --- |
+| `latest`, `0.15.0`, `0.15`, `v0.15.0` | Image ringkas tanpa FFmpeg. |
+| `latest-ffmpeg`, `0.15.0-ffmpeg`, `0.15-ffmpeg`, `v0.15.0-ffmpeg` | Image dengan FFmpeg untuk transkode suara dan video. |
 
-```dotenv
-MUSE_CONNECT_LANGUAGE=id
-```
+### Docker dengan image siap pakai
 
-Build dan jalanin dari source lokal:
+1. Ambil repo dan siapkan konfigurasi. Identitas pemilik dan dukungan resminya Andika Putra Dev di [andikadev.com](https://andikadev.com), lihat [Pemilik, dukungan, dan kontak](#pemilik-dukungan-dan-kontak).
+
+   ```bash
+   git clone https://github.com/andikaputradev/muse-connect.git
+   cd muse-connect
+   cp .env.example .env
+   ```
+
+2. Ganti `ADMIN_TOKEN` di `.env` dengan token acak yang kuat. Bahasa bawaannya sudah Indonesia:
+
+   ```dotenv
+   MUSE_CONNECT_LANGUAGE=id
+   ```
+
+3. Tarik image lalu jalankan:
+
+   ```bash
+   docker compose pull
+   docker compose up -d
+   ```
+
+4. Buka `http://127.0.0.1:8080/cookie`, masuk dengan token admin, lalu [sambungkan akun Muse](#menghubungkan-akun-muse).
+
+Untuk mengunci versi atau memakai FFmpeg, isi `MUSE_CONNECT_IMAGE_TAG` di `.env`, misalnya `0.15.0` atau `latest-ffmpeg`.
+
+### Docker dengan build dari source
+
+Setelah langkah 1 dan 2 di atas, bangun dan jalankan dari source lokal:
 
 ```bash
 docker compose up -d --build
 ```
 
-Terus buka `http://127.0.0.1:8080/cookie`, masuk pakai token admin, lalu sambungin akun Muse kamu. Buat transkode suara/video pakai FFmpeg, atur `INSTALL_FFMPEG=true` sebelum build, atau pakai tag image `-ffmpeg` kalau image Muse Connect sudah diterbitkan.
+Untuk transkode suara atau video dengan FFmpeg, atur `INSTALL_FFMPEG=true` sebelum build, atau pakai tag image `-ffmpeg`.
 
-Di Linux ada juga skrip instalasi lokal setelah repo di-clone:
+### Skrip instalasi Linux
+
+Setelah repo di-clone, tersedia skrip instalasi lokal:
 
 ```bash
 bash install.sh --dir /opt/muse-connect --port 8080 --yes
 ```
 
-Jangan jalanin skrip instalasi dari URL yang belum kamu periksa ya. Clone dulu baru jalanin skrip lokal itu lebih aman dan gampang diaudit.
+Jangan menjalankan skrip instalasi dari URL yang belum Anda periksa. Clone dulu lalu jalankan skrip lokal, karena cara itu lebih aman dan mudah diaudit.
 
-## Jalanin dari source
+| Opsi | Fungsi |
+| --- | --- |
+| `--dir <path>` | Direktori instalasi, default `/opt/muse-connect`. |
+| `--port <port>` | Port host konsol web, default `8080`. |
+| `--token <token>` | `ADMIN_TOKEN` pilihan sendiri. Jika kosong, skrip membuat token acak yang kuat. |
+| `--ffmpeg` / `--no-ffmpeg` | Pakai image dengan FFmpeg (`latest-ffmpeg`) atau image ringkas. |
+| `--browser` / `--no-browser` | Jalankan atau lewati kontainer `muse-browser`. Tanpa kontainer ini, login dilakukan dengan impor cookie manual (cocok untuk VPS dengan memori kecil). |
+| `--allow-remote-http` | Izinkan login web tertanam lewat HTTP dari jaringan lokal tepercaya. |
+| `--proxy <URL>` | Proksi keluar, misalnya `http://127.0.0.1:7890`. |
+| `--tag <tag>` | Tag image tertentu. |
+| `--build` | Bangun image secara lokal, bukan menarik image jadi. |
+| `--repo <owner/repo>` | Repo sumber, default `andikaputradev/muse-connect`. |
+| `--branch <branch>` | Cabang untuk berkas konfigurasi, default `main`. |
+| `--dry-run` | Hanya membuat berkas konfigurasi tanpa menjalankan kontainer. |
+| `-y`, `--yes` | Lewati pertanyaan interaktif. |
+| `-h`, `--help` | Tampilkan bantuan. |
+
+### Langsung dari source
 
 ```bash
 (cd web && npm ci && npm run build)
 uv run --locked muse-connect run --host 127.0.0.1
 ```
 
-Perintah lama `muse2gate` masih ada sebagai alias kompatibilitas, biar skrip lama tetap jalan. Buat ngoprek tanpa akun Muse asli, pakai mode mock:
+Perintah lama `muse2gate` masih ada sebagai alias kompatibilitas, supaya skrip lama tetap jalan.
+
+Untuk mencoba tanpa akun Muse asli, pakai mode mock:
 
 ```bash
 (cd web && npm ci && npm run build)
 uv run --locked muse-connect run --mock --host 127.0.0.1 --port 8080
 ```
 
-Di Windows, `start-browser.cmd` bakal build konsolnya lalu jalanin layanan lokal.
+### Windows
 
-## Konfigurasi
+Jalankan `start-browser.cmd`. Skrip ini membangun konsol lalu menjalankan layanan lokal, jadi `uv` dan Node.js harus sudah terpasang.
 
-Semua contoh variabelnya ada di [`.env.example`](.env.example). Yang paling penting:
+## Menghubungkan akun Muse
 
-| Variabel | Buat apa |
+Buka `http://127.0.0.1:8080/cookie` dan masuk dengan token admin. Jika `ADMIN_TOKEN` kosong, konsol dan API manajemen hanya bisa diakses langsung dari komputer yang menjalankan layanan. Di Docker token itu wajib diisi, karena kontainer tidak menganggap permintaan dari host sebagai permintaan lokal.
+
+Sambungkan akun dengan salah satu cara:
+
+- login lewat browser dari halaman **Akun**;
+- tempel cookie secara manual di halaman yang sama;
+- jalankan `muse-connect login`;
+- isi variabel `MUSE_COOKIE` di `.env`.
+
+Mode login browser diatur dengan `MUSE_BROWSER_LOGIN` saat dijalankan dari source. Docker Compose selalu memakai `embedded` (atau `docker` lewat overlay di bawah), jadi nilai di `.env` diabaikan di sana.
+
+| Nilai | Cara login |
 | --- | --- |
-| `ADMIN_TOKEN` | Token masuk konsol dan API manajemen. Wajib kuat kalau layanannya bisa diakses dari jaringan lain. |
-| `MUSE_CONNECT_LANGUAGE` | Bahasa default sistem, `id` atau `en`. Nama lama `MUSE2GATE_LANGUAGE` masih dibaca sebagai alias. |
-| `API_KEYS` | Kunci klien buat API `/v1`, pisahin pakai koma, spasi, atau baris baru. |
-| `MUSE_CONNECT_HOST` / `MUSE_CONNECT_PORT` | Alamat dan port backend. Namanya masih yang lama biar kompatibel. |
-| `MUSE_CONNECT_DATA_DIR` | Folder data, database, dan sesi. Default-nya `./data`. |
-| `MUSE_BROWSER_LOGIN` | Mode login browser: `auto`, `cdp`, `embedded`, `chrome`, `edge`, `docker`, atau `off`. |
-| `PROXY_ENABLED` / `PROXY_ONLY` | Nyalain proksi keluar dan blokir permintaan keluar tanpa proksi valid. |
-| `UPDATE_CHECK_REPO` | Repo rilis buat cek update, default-nya `andikaputradev/muse-connect`. Repo-nya sudah ada, tapi rilis dan image `ghcr.io/andikaputradev/muse-connect` belum diterbitkan; sampai itu dilakukan, update online dan pull image belum berfungsi. |
+| `auto` | Default. Selenium jarak jauh jika alamatnya diisi, jendela browser lokal jika diakses dari komputer yang sama, selain itu browser tanpa jendela yang layarnya tampil di konsol. |
+| `cdp` | Browser tanpa jendela di server, layarnya ditampilkan di dalam konsol. |
+| `embedded` | Selenium jarak jauh dengan VNC, ditampilkan di konsol. |
+| `chrome`, `edge` | Jendela browser lokal. Jika diakses dari komputer lain, beralih ke tampilan di dalam konsol. |
+| `docker` | Desktop di kontainer terpisah. |
+| `off` | Login browser dimatikan. |
 
-Jangan commit `.env`, cookie, token, database sesi, atau backup sesi. File-file itu setara kredensial login.
+Login browser dari jarak jauh butuh HTTPS lewat reverse proxy. Di jaringan lokal tepercaya, Anda bisa mengatur `MUSE_BROWSER_ALLOW_REMOTE_HTTP=true`, dengan `ADMIN_TOKEN` yang tetap kuat.
 
-## Pakai API-nya
+Untuk desktop login terpisah yang dilindungi kata sandi, tambahkan overlay `docker-compose.browser.yml` dan isi `MUSE_BROWSER_PASSWORD`:
 
-Base URL kompatibel OpenAI ada di `http://127.0.0.1:8080/v1`. Base URL kompatibel Anthropic di `http://127.0.0.1:8080` dengan endpoint Messages di bawah `/v1`. Model yang tersedia antara lain `muse-side`, `muse-main`, dan `muse-ephemeral`.
+```bash
+docker compose -f docker-compose.yml -f docker-compose.browser.yml up -d
+```
+
+## Perintah CLI
+
+Dari source, awali perintah dengan `uv run --locked`. Di Docker, gunakan `docker compose exec muse-connect muse-connect <perintah>`.
+
+| Perintah | Fungsi |
+| --- | --- |
+| `muse-connect run` | Menjalankan layanan. Opsi: `--mock`, `--host`, `--port`. |
+| `muse-connect login` | Memverifikasi dan menyimpan cookie Muse. |
+| `muse-connect status` | Memeriksa status gateway Muse dan cookie. |
+| `muse-connect doctor` | Memeriksa lingkungan dan konfigurasi. |
+| `muse-connect acp` | Menjalankan agen ACP v1 lewat stdio. |
+| `muse-connect print-zed-config` | Mencetak konfigurasi `agent_servers` untuk Zed. |
+| `muse-connect print-codeg-config` | Mencetak konfigurasi agen untuk Codeg. |
+| `muse-connect acp-cleanup` | Membersihkan thread samping ACP yang terdaftar. Opsi: `--dry-run`, `--all`. |
+
+## Kanal pesan
+
+Aktifkan kanal lewat konsol atau variabel `.env` (misalnya `TELEGRAM_ENABLED=true` beserta token botnya). Daftar lengkap variabelnya ada di [`.env.example`](.env.example).
+
+| Platform | Cara tersambung | Perlu URL publik HTTPS |
+| --- | --- | --- |
+| QQ OneBot v11 | WebSocket ke NapCatQQ, Lagrange.OneBot, atau LLOneBot (mode `reverse` di `/onebot/v11/ws`, atau `forward`). | Tidak |
+| QQ Bot resmi | WebSocket (default) atau webhook `/webhooks/qq-bot`. | Hanya untuk webhook |
+| Telegram | Polling Bot API. | Tidak |
+| Feishu / Lark | Koneksi panjang (default) atau webhook `/webhooks/feishu`. | Hanya untuk webhook |
+| DingTalk | Mode Stream. | Tidak |
+| Discord | Gateway. | Tidak |
+| WeCom | Webhook terenkripsi `/webhooks/wecom`. | Ya |
+| Slack | Socket Mode. | Tidak |
+| Matrix | Polling `/sync` Client-Server API. | Tidak |
+| WhatsApp | Webhook Cloud API `/webhooks/whatsapp`. | Ya |
+| LINE | Webhook Messaging API `/webhooks/line`. | Ya |
+
+Akses diatur dengan daftar admin, pengguna, dan grup yang diizinkan (`*_ADMIN_USERS`, `*_ALLOWED_USERS`, `*_ALLOWED_GROUPS`).
+
+## API
+
+- Base URL kompatibel OpenAI: `http://127.0.0.1:8080/v1`
+- Base URL kompatibel Anthropic: `http://127.0.0.1:8080`, dengan endpoint Messages di bawah `/v1`
+
+Kirim kunci lewat header `Authorization: Bearer <kunci>` atau `x-api-key`. Kunci diambil dari `API_KEYS` (token admin juga diterima). Jika keduanya kosong, API hanya bisa diakses dari komputer lokal.
+
+| Model | Perilaku |
+| --- | --- |
+| `muse` | Mengikuti mode default server (`API_DEFAULT_MODE`). |
+| `muse-side` | Memakai ulang sesi di cabang samping Muse. |
+| `muse-main` | Menulis ke percakapan utama Muse. |
+| `muse-ephemeral` | Memakai cabang sementara di setiap permintaan, lalu dibersihkan. |
+
+| Endpoint | Fungsi |
+| --- | --- |
+| `POST /v1/chat/completions` | OpenAI Chat Completions. |
+| `POST /v1/responses` | OpenAI Responses. |
+| `POST /v1/messages` | Anthropic Messages. |
+| `POST /v1/messages/count_tokens` | Hitung token (Anthropic). |
+| `GET /v1/models` | Daftar model. |
+| `/v1/files` | Unggah dan kelola file teks. |
+| `/v1/conversations` | Kelola sesi logis. |
+| `POST /v1/audio/transcriptions` | Transkripsi suara. |
+| `POST /v1/audio/speech` | Text-to-speech. |
 
 ```bash
 curl http://127.0.0.1:8080/v1/chat/completions \
@@ -157,50 +294,129 @@ curl http://127.0.0.1:8080/v1/chat/completions \
   -d '{"model":"muse-side","messages":[{"role":"user","content":"Halo"}]}'
 ```
 
-Bahasa pesan error API ngikutin `X-Muse-Connect-Language` (header lama `X-Muse2Gate-Language` masih diterima), terus `Accept-Language`, terus bahasa sistem. Kode error, tipe error, parameter, dan ID model nggak berubah gara-gara bahasa. Panduan lengkapnya ada di [`docs/API.md`](docs/API.md) dan [`docs/API.en.md`](docs/API.en.md).
+Bahasa pesan error API mengikuti header `X-Muse-Connect-Language` (header lama `X-Muse2Gate-Language` masih diterima), lalu `Accept-Language`, lalu bahasa sistem. Kode error, tipe error, parameter, dan ID model tidak berubah mengikuti bahasa. Panduan lengkapnya ada di [`docs/API.md`](docs/API.md) dan [`docs/API.en.md`](docs/API.en.md).
+
+## ACP untuk IDE
+
+Muse Connect menyediakan jembatan ACP v1 untuk IDE yang mendukung. Cetak konfigurasi IDE Anda dengan `muse-connect print-zed-config` atau `muse-connect print-codeg-config`. IDE kemudian menjalankan `muse-connect acp` lewat stdio.
+
+- Mode kerja: `--mode local_coding` (default, `ACP_DEFAULT_MODE`) atau `--mode cloud_muse`.
+- Persetujuan: `--approval ask` (default, `ACP_APPROVAL_MODE`), `read_only`, atau `auto`.
+- Server di mesin lain: isi `ACP_REMOTE_URL` dan `ACP_REMOTE_TOKEN` (nilai `ADMIN_TOKEN` server) di komputer yang menjalankan IDE, atau pakai `muse-connect acp --remote <URL> --token <token>`.
+
+## Persetujuan otomatis
+
+Kartu persetujuan dari Muse biasanya harus diklik manual, dan itu bisa menghambat tugas yang berjalan lama atau terjadwal. Di Muse Connect, kartu tersebut bisa disetujui langsung dari server berdasarkan aturan tepercaya yang Anda tentukan, tanpa membuka tab muse.ai.
+
+Isi aturannya di konsol pada **Pengaturan > Muse**, atau lewat variabel `MUSE_AUTO_APPROVE_TRUSTED_SITES`, `MUSE_AUTO_APPROVE_TRUSTED_ACTIONS`, dan `MUSE_AUTO_APPROVE_TRUSTED_CHATS`. Aturan bisa dibatasi per situs, per aksi, atau per chat. Secara bawaan aturannya kosong, jadi fitur ini mati sampai Anda mengisinya. Kartu yang cocok dengan aturan disetujui otomatis dan tercatat di aktivitas. Kartu yang tidak cocok tetap menunggu persetujuan manual seperti biasa.
+
+Mode YOLO menyetujui semua kartu selain checkout dan pembelian, jadi aktifkan hanya jika Anda memahami risikonya. `MUSE_YOLO_MODE` menjadi nilai awal untuk akun pertama, dan akun lain bisa diatur sendiri di halaman Akun.
+
+> [!NOTE]
+> Kartu checkout dan pembelian tidak pernah disetujui otomatis, termasuk saat mode YOLO aktif.
+
+## Konfigurasi
+
+Semua contoh variabel ada di [`.env.example`](.env.example). Yang paling penting:
+
+**Layanan dan akses**
+
+| Variabel | Fungsi |
+| --- | --- |
+| `ADMIN_TOKEN` | Token masuk konsol dan API manajemen. Wajib kuat jika layanan bisa diakses dari jaringan lain. |
+| `MUSE_CONNECT_LANGUAGE` | Bahasa bawaan sistem, `id` atau `en`. Nama lama `MUSE2GATE_LANGUAGE` masih dibaca sebagai alias. |
+| `MUSE_CONNECT_HOST` / `MUSE_CONNECT_PORT` | Alamat dan port backend. Nama variabelnya dipertahankan agar konfigurasi lama tetap berjalan. |
+| `MUSE_CONNECT_HOST_PORT` | Port di host untuk Docker Compose, default `8080`. |
+| `MUSE_CONNECT_IMAGE_TAG` | Tag image yang dipakai Compose, default `latest`. |
+| `INSTALL_FFMPEG` | `true` agar build lokal menyertakan FFmpeg. |
+| `MUSE_CONNECT_DATA_DIR` | Folder data, database, dan sesi. Default `./data`. |
+| `MUSE_CONNECT_LOG_LEVEL` | Tingkat log, default `INFO`. |
+| `MUSE_BROWSER_LOGIN` | Mode login browser: `auto`, `cdp`, `embedded`, `chrome`, `edge`, `docker`, atau `off`. |
+
+**API, proksi, dan pembaruan**
+
+| Variabel | Fungsi |
+| --- | --- |
+| `API_KEYS` | Kunci klien untuk API `/v1`, dipisahkan koma, spasi, atau baris baru. |
+| `API_DEFAULT_MODE` | Mode model `muse`: `side`, `main`, atau `ephemeral`. |
+| `API_RATE_LIMIT_PER_MIN` | Batas permintaan per kunci per menit, `0` berarti mati. |
+| `PROXY_ENABLED` / `PROXY_ONLY` | Menyalakan proksi keluar dan memblokir permintaan keluar tanpa proksi valid. |
+| `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` | Proksi global dan pengecualiannya. Ada juga proksi per layanan seperti `MUSE_PROXY` dan `TELEGRAM_PROXY`. |
+| `UPDATE_CHECK_REPO` | Repo rilis untuk cek pembaruan, default `andikaputradev/muse-connect`. |
+
+**Suara dan push**
+
+| Variabel | Fungsi |
+| --- | --- |
+| `STT_API_BASE_URL`, `STT_API_KEY`, `STT_MODEL` | Transkripsi suara lewat antarmuka kompatibel OpenAI (misalnya Groq, SiliconFlow, atau OpenAI). |
+| `TTS_PROVIDER` | `edge` (default, gratis), `cartesia`, `openai`, `elevenlabs`, atau `custom`. |
+| `TTS_VOICE` | Suara TTS, default `id-ID-GadisNeural`. |
+| `PROACTIVE_PUSH_ENABLED`, `PROACTIVE_PUSH_TARGETS` | Push proaktif dan kanal tujuannya. |
+
+Jangan commit `.env`, cookie, token, database sesi, atau backup sesi. Berkas-berkas itu setara dengan kredensial login.
 
 ## Bahasa dan tampilan
 
-- Bahasa default sistem dan konsol itu Indonesia.
-- Tombol bahasa `ID | EN` ada sebelum dan sesudah login. Pilihan browser disimpan di `localStorage` pakai kunci `muse_connect_language`, dan kunci lama `muse2gate_language` masih dibaca sebagai fallback.
-- Ganti bahasa bakal muat ulang halaman, biar label navigasi, pengaturan, toast, validasi, format tanggal, dan format angka tetap konsisten. Draft chat dan perubahan pengaturan yang belum disimpan bisa hilang pas ganti bahasa, jadi simpan dulu ya.
-- Bahasa sistem buat bot, kanal, CLI, dan permintaan tanpa header bisa diatur pakai `MUSE_CONNECT_LANGUAGE` atau pengaturan runtime `general.language`.
-- Tampilannya mengikuti andikadev: latar `#FAFAFA` dan `#09090B`, aksen oranye `#F97316` sampai `#FB923C`, tombol utama pill dengan gradasi oranye dan bayangan lembut, serta navigasi pill kaca. Logo huruf M dua nada putih dan oranye di atas hitam pekat. Font UI-nya Inter, teks teknisnya JetBrains Mono.
+- Bahasa bawaan sistem dan konsol adalah Indonesia.
+- Bahasa bisa diganti sebelum dan sesudah login: tombol `ID | EN` di layar masuk, atau menu Tampilan (menu di HP) setelah masuk. Pilihan browser disimpan di `localStorage` dengan kunci `muse_connect_language`. Kunci lama `muse2gate_language` masih dibaca sebagai cadangan.
+- Mengganti bahasa memuat ulang halaman agar label navigasi, pengaturan, toast, validasi, format tanggal, dan format angka tetap konsisten. Draf chat dan perubahan pengaturan yang belum disimpan bisa hilang, jadi simpan dulu.
+- Bahasa sistem untuk bot, kanal, CLI, dan permintaan tanpa header diatur dengan `MUSE_CONNECT_LANGUAGE` atau pengaturan runtime `general.language`.
+- Identitas visual mengikuti andikadev: latar `#FAFAFA` dan `#09090B`, aksen oranye `#F97316` sampai `#FB923C`, tombol utama berbentuk pill dengan gradasi oranye dan bayangan lembut, serta navigasi pill kaca. Pilihan aksennya oranye, terakota, teal, biru, hijau, ungu, merah, dan kuning.
+- Logo berupa huruf M dua nada putih dan oranye di atas hitam pekat. Font antarmuka Inter, teks teknis JetBrains Mono.
 
-## Keamanan, jangan disepelein
+## Keamanan
 
-- Jalanin sebagai layanan pribadi aja. Jangan buka konsol ke internet tanpa `ADMIN_TOKEN` yang kuat dan HTTPS/WSS.
-- Cookie sesi Muse itu setara kredensial login. Jangan bagi-bagi cookie, database `data/`, profil browser, atau backup sesi.
+- Jalankan sebagai layanan pribadi saja. Jangan membuka konsol ke internet tanpa `ADMIN_TOKEN` yang kuat dan HTTPS/WSS.
+- Cookie sesi Muse setara dengan kredensial login. Jangan bagikan cookie, database `data/`, profil browser, atau backup sesi.
 - Batasi akses jaringan ke konsol, webhook, ACP jarak jauh, dan socket Docker updater.
 - Periksa izin bot dan kanal. Token platform chat juga rahasia.
-- Pakai proksi keluar yang tepercaya kalau memang perlu. Nyalain `PROXY_ONLY=true` cuma setelah rute proksinya kamu tes.
-- Token yang pernah ketempel di chat, log, issue, atau tempat publik, langsung putar aja.
+- Pakai proksi keluar yang tepercaya jika diperlukan. Aktifkan `PROXY_ONLY=true` hanya setelah rute proksinya diuji.
+- Segera ganti token yang pernah tertempel di chat, log, issue, atau tempat publik.
 
-## Backup, restore, dan update
+## Backup, restore, dan pembaruan
 
-Backup folder data secara utuh pas layanan lagi berhenti, terutama database SQLite dan folder sesi Muse CLI di dalamnya. Simpan backup-nya terenkripsi di tempat private. Buat restore, berhentiin layanan, balikin folder data ke lokasi yang sama, periksa izin file-nya, jalanin lagi, terus cek akunnya di konsol.
+**Backup.** Cadangkan folder data secara utuh saat layanan berhenti, terutama database SQLite dan folder sesi Muse CLI di dalamnya. Simpan backup dalam keadaan terenkripsi di tempat privat.
 
-Update dari source:
+**Restore.** Hentikan layanan, kembalikan folder data ke lokasi yang sama, periksa izin berkasnya, jalankan lagi, lalu cek akunnya di konsol.
+
+**Pembaruan dengan image:**
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+**Pembaruan dari source:**
 
 ```bash
 git pull
 docker compose up -d --build
 ```
 
-Overlay `docker-compose.updater.yml` ngaktifin update satu klik dari konsol lewat Watchtower. Overlay itu ngasih kontainer updater akses ke socket Docker, jadi aktifin cuma kalau kamu paham risikonya dan `UPDATE_WEBHOOK_SECRET` sudah diisi token acak yang kuat. Simpan backup data dan image/tag sebelumnya, biar rollback tinggal balikin tag terus jalanin ulang Compose.
+**Update satu klik dari konsol.** Overlay `docker-compose.updater.yml` mengaktifkan pembaruan lewat Watchtower:
 
-## Kalau ada masalah
+```bash
+docker compose -f docker-compose.yml -f docker-compose.updater.yml up -d
+```
 
-- **Login browser gagal:** cek mode `MUSE_BROWSER_LOGIN`, Chrome/Edge atau kontainer `muse-browser` ada nggak, dan akses jarak jauhnya butuh HTTPS atau nggak.
-- **Akun terputus:** login ulang akunnya dari konsol. Jangan hapus folder data sebelum backup dibuat.
-- **API 401/403:** cek `API_KEYS`, header `Authorization` atau `x-api-key`, dan alokasi akun buat kunci itu.
-- **Proksi gagal:** tes URL proksinya, cek `NO_PROXY`, dan matiin sementara `PROXY_ONLY` cuma di lingkungan lokal buat bedain masalah rute sama masalah upstream.
-- **Port sudah dipakai:** ganti `MUSE_CONNECT_HOST_PORT` buat Docker atau `--port` buat CLI.
-- **Lihat log:** pakai `docker compose logs -f muse-connect`. Samarkan token, cookie, dan kunci sebelum log-nya kamu bagi ke siapa pun.
+Overlay ini memberi kontainer updater akses ke socket Docker, jadi aktifkan hanya jika Anda memahami risikonya dan `UPDATE_WEBHOOK_SECRET` sudah diisi token acak yang kuat. Simpan backup data serta image atau tag sebelumnya, agar rollback cukup dengan mengembalikan tag lalu menjalankan Compose lagi.
 
-## Buat yang mau ngoprek
+Pengecekan versi baru di konsol membaca GitHub Release. Belum ada Release yang dibuat untuk repo ini, jadi konsol belum akan menemukan versi baru.
 
-Struktur utamanya:
+Pembaruan di luar Docker mengambil konsol web dari aset rilis `muse-connect-web-static-<tag>.tar.gz`, dan nama lama `muse2gate-web-static-<tag>.tar.gz` masih diterima. Pada instalasi dari git, konsol dibangun dengan npm jika aset itu tidak ada.
+
+## Pemecahan masalah
+
+| Gejala | Yang dicek |
+| --- | --- |
+| Login browser gagal | Mode `MUSE_BROWSER_LOGIN`, ketersediaan Chrome/Edge atau kontainer `muse-browser`, dan apakah akses jarak jauh butuh HTTPS. |
+| Akun terputus | Login ulang akun itu dari konsol. Jangan hapus folder data sebelum membuat backup. |
+| API 401 atau 403 | `API_KEYS`, header `Authorization` atau `x-api-key`, dan alokasi akun untuk kunci tersebut. |
+| Proksi gagal | Uji URL proksi, periksa `NO_PROXY`, dan matikan sementara `PROXY_ONLY` hanya di lingkungan lokal untuk membedakan masalah rute dan masalah upstream. |
+| Port sudah dipakai | Ganti `MUSE_CONNECT_HOST_PORT` untuk Docker atau `--port` untuk CLI. |
+| Perlu melihat log | `docker compose logs -f muse-connect`. Samarkan token, cookie, dan kunci sebelum membagikan log. |
+
+## Pengembangan
 
 ```text
 src/muse_connect/   backend Python, kanal, API, ACP, i18n
@@ -209,7 +425,9 @@ tests/              tes backend
 docs/               panduan API dan catatan desain
 ```
 
-Package internal Python-nya masih bernama `muse_connect` dan path data lama dipertahankan, biar sesi dan database yang sudah ada tetap kebaca. Nama tampilan dan CLI utamanya Muse Connect, pemilik dan dukungannya Andika Putra Dev di andikadev.com, repo GitHub-nya `andikaputradev/muse-connect` dan image container-nya `ghcr.io/andikaputradev/muse-connect`. Repo-nya sudah ada, tapi rilis dan image belum diterbitkan; sampai itu dilakukan, update online dan pull image belum berfungsi, jadi pasang dari salinan lokal atau build lokal.
+Package internal Python masih bernama `muse_connect` dan path data lama dipertahankan, agar sesi dan database yang sudah ada tetap terbaca. Nama tampilan dan CLI utamanya Muse Connect, dengan repo `andikaputradev/muse-connect` dan image `ghcr.io/andikaputradev/muse-connect`.
+
+Jalankan pemeriksaan sebelum mengirim perubahan:
 
 ```bash
 uv run --locked pytest
@@ -217,26 +435,30 @@ uv run --locked ruff check src tests
 (cd web && npm test && npm run typecheck && npm run build)
 ```
 
-Kalau mau bantu terjemahan, jaga paritas kunci dan placeholder Bahasa Indonesia dan Inggrisnya ya. Jangan terjemahin ID model, nama perintah protokol, nama izin platform, atau identifier teknis. Alias perintah lama boleh dipertahankan cuma buat kompatibilitas masukan.
+Untuk membantu terjemahan, jaga paritas kunci dan placeholder Bahasa Indonesia dan Inggris. Jangan menerjemahkan ID model, nama perintah protokol, nama izin platform, atau identifier teknis. Alias perintah lama boleh dipertahankan hanya demi kompatibilitas masukan.
+
+Riwayat perubahan ada di [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Pemilik, dukungan, dan kontak
 
 Muse Connect dikelola oleh **Wahyu Andika Putra** melalui **Andika Putra Dev**. Identitas pemilik dan dukungan resmi adalah [andikadev.com](https://andikadev.com).
 
-- **WhatsApp:** [+62 877-3013-9582](https://wa.me/6287730139582)
-- **Email:** [wahyuandikaputra.co.id@gmail.com](mailto:wahyuandikaputra.co.id@gmail.com)
-- **Situs resmi:** [https://andikadev.com](https://andikadev.com)
-- **GitHub:** [github.com/andikaputradev](https://github.com/andikaputradev)
-- **LinkedIn:** [linkedin.com/in/wahyu-andika-putra](https://linkedin.com/in/wahyu-andika-putra)
-- **Telegram:** [t.me/andikaputradev](https://t.me/andikaputradev)
-- **Instagram:** [instagram.com/andikaputradev](https://instagram.com/andikaputradev)
-- **TikTok:** [tiktok.com/@andikaputradev](https://tiktok.com/@andikaputradev)
-- **Facebook:** [facebook.com/andikaputradev](https://facebook.com/andikaputradev)
-- **X:** [x.com/andikaputradev](https://x.com/andikaputradev)
-- **Lokasi:** Wonosobo dan Semarang, Jawa Tengah, Indonesia
+| Kanal | Kontak |
+| --- | --- |
+| WhatsApp | [+62 877-3013-9582](https://wa.me/6287730139582) |
+| Email | [wahyuandikaputra.co.id@gmail.com](mailto:wahyuandikaputra.co.id@gmail.com) |
+| Situs resmi | [https://andikadev.com](https://andikadev.com) |
+| GitHub | [github.com/andikaputradev](https://github.com/andikaputradev) |
+| LinkedIn | [linkedin.com/in/wahyu-andika-putra](https://linkedin.com/in/wahyu-andika-putra) |
+| Telegram | [t.me/andikaputradev](https://t.me/andikaputradev) |
+| Instagram | [instagram.com/andikaputradev](https://instagram.com/andikaputradev) |
+| TikTok | [tiktok.com/@andikaputradev](https://tiktok.com/@andikaputradev) |
+| Facebook | [facebook.com/andikaputradev](https://facebook.com/andikaputradev) |
+| X | [x.com/andikaputradev](https://x.com/andikaputradev) |
+| Lokasi | Wonosobo dan Semarang, Jawa Tengah, Indonesia |
 
-Repo resmi `andikaputradev/muse-connect` sudah ada, tapi rilis dan image `ghcr.io/andikaputradev/muse-connect` belum diterbitkan. Sampai itu dilakukan, update online dan pull image belum berfungsi.
+## Lisensi dan atribusi
 
----
+Muse Connect dirilis dengan lisensi [MIT](LICENSE).
 
-<sub>Atribusi upstream, terpisah dari identitas pemilik dan dukungan saat ini di atas: berbasis [MuseConnect](https://github.com/znc15/MuseConnect) oleh znc15 dan kontributornya; lihat [LICENSE](LICENSE) dan [`web/THIRD_PARTY.md`](web/THIRD_PARTY.md).</sub>
+Atribusi upstream, terpisah dari identitas pemilik dan dukungan di atas: proyek ini berbasis [MuseConnect](https://github.com/znc15/MuseConnect) oleh znc15 dan para kontributornya. Lihat [LICENSE](LICENSE) dan [`web/THIRD_PARTY.md`](web/THIRD_PARTY.md).
