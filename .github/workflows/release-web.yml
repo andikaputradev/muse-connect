@@ -1,0 +1,100 @@
+name: Release web console
+
+# Membuat muse-connect-web-static-<tag>.tar.gz dan SHA256SUMS untuk Release.
+# Pembaruan di luar Docker (core/updater.py) mengambil konsol web dari arsip ini.
+# Jalankan manual tanpa opsi upload untuk menguji tanpa mengubah Release.
+
+run-name: Web console ${{ github.event.release.tag_name || inputs.tag }}
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag rilis, misalnya v0.15.0
+        required: true
+      upload:
+        description: Unggah hasilnya ke Release tag tersebut
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  # npm ci menjalankan skrip dependensi, jadi job ini tidak diberi token tulis.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the tag
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]] || {
+            echo "::error::Tag tidak valid: $TAG"
+            exit 1
+          }
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build the web console
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Pack the web console
+        run: |
+          set -euo pipefail
+          name="muse-connect-web-static-$TAG.tar.gz"
+          out="$RUNNER_TEMP/release"
+          mkdir -p "$out"
+          stamp="$(git log -1 --format=%ct)"
+          cd src/muse_connect/web/static
+          find . -type f -printf '%P\0' | LC_ALL=C sort -z |
+            tar --null --no-recursion --files-from=- --owner=0 --group=0 --numeric-owner \
+              --mtime="@$stamp" -cf - |
+            gzip -n -9 > "$out/$name"
+          cd "$out"
+          # Updater mengharuskan index.html ada di akar arsip.
+          tar -tzf "$name" index.html > /dev/null
+          sha256sum "$name" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          echo "$(tar -tzf "$name" | wc -l) berkas, $(stat -c %s "$name") byte"
+          cat SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-static
+          path: ${{ runner.temp }}/release/
+          if-no-files-found: error
+
+  attach:
+    needs: build
+    if: github.event_name == 'release' || inputs.upload
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-static
+          path: release
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" release/* --clobber --repo "$GITHUB_REPOSITORY"

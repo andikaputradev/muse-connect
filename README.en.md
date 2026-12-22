@@ -405,7 +405,7 @@ This overlay gives the updater container access to the Docker socket, so enable 
 
 The console checks for new versions in [GitHub Releases](https://github.com/andikaputradev/muse-connect/releases).
 
-Updates outside Docker take the web console from the release asset `muse-connect-web-static-<tag>.tar.gz`; the legacy name `muse2gate-web-static-<tag>.tar.gz` is still accepted. On a git install, the console is built with npm if that asset is missing.
+Updates outside Docker take the web console from the release asset `muse-connect-web-static-<tag>.tar.gz`; the legacy name `muse2gate-web-static-<tag>.tar.gz` is still accepted. On a git install, the console is built with npm if that asset is missing. The [`release-web.yml`](.github/workflows/release-web.yml) workflow builds and attaches the asset whenever a Release is published.
 
 ## Troubleshooting
 

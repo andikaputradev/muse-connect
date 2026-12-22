@@ -403,7 +403,7 @@ Overlay ini memberi kontainer updater akses ke socket Docker, jadi aktifkan hany
 
 Pengecekan versi baru di konsol membaca [GitHub Releases](https://github.com/andikaputradev/muse-connect/releases).
 
-Pembaruan di luar Docker mengambil konsol web dari aset rilis `muse-connect-web-static-<tag>.tar.gz`, dan nama lama `muse2gate-web-static-<tag>.tar.gz` masih diterima. Pada instalasi dari git, konsol dibangun dengan npm jika aset itu tidak ada.
+Pembaruan di luar Docker mengambil konsol web dari aset rilis `muse-connect-web-static-<tag>.tar.gz`, dan nama lama `muse2gate-web-static-<tag>.tar.gz` masih diterima. Pada instalasi dari git, konsol dibangun dengan npm jika aset itu tidak ada. Workflow [`release-web.yml`](.github/workflows/release-web.yml) membuat dan melampirkan aset itu setiap kali Release diterbitkan.
 
 ## Pemecahan masalah
 
