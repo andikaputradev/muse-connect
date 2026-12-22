@@ -403,7 +403,7 @@ docker compose -f docker-compose.yml -f docker-compose.updater.yml up -d
 
 This overlay gives the updater container access to the Docker socket, so enable it only if you understand the risk and `UPDATE_WEBHOOK_SECRET` is set to a strong random token. Keep a backup of your data and the previous image or tag, so that rolling back only means restoring the tag and running Compose again.
 
-The console checks for new versions in GitHub Releases. No Release has been created for this repository yet, so the console will not find a new version.
+The console checks for new versions in [GitHub Releases](https://github.com/andikaputradev/muse-connect/releases).
 
 Updates outside Docker take the web console from the release asset `muse-connect-web-static-<tag>.tar.gz`; the legacy name `muse2gate-web-static-<tag>.tar.gz` is still accepted. On a git install, the console is built with npm if that asset is missing.
 
